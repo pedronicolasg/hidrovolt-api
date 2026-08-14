@@ -1,0 +1,856 @@
+{
+  "info": {
+    "_postman_id": "3f8c1d24-9a6e-4b70-8d15-2c9e4f7a6b83",
+    "name": "Hidrovolt API (C++)",
+    "description": "API HTTP do firmware Hidrovolt para ESP32, versao em C++ sobre ESP-IDF.\n\nO dispositivo responde em http://hidrovolt.local via mDNS. Se a sua rede bloquear multicast (isolamento de clientes, redes corporativas, VPN), troque a variavel base_url pelo IP, que aparece no log serial e em GET /api/v1/device — o teste desse endpoint grava o IP em device_ip automaticamente.\n\nNo modo de configuracao (AP Hidrovolt-Setup-XXXXXX), base_url e http://192.168.4.1.\n\nEndpoints de escrita exigem o header X-Api-Key apenas quando o firmware foi compilado com HV_API_KEY. Sem isso a guarda fica desativada e a chave e ignorada.\n\nTodos os erros usam o mesmo envelope, com um code estavel que o cliente pode tratar sem depender do texto:\n\n{ \"error\": { \"code\": \"bad_request\", \"message\": \"...\" } }\n\nA collection inteira roda no Collection Runner como smoke test — exceto a pasta Sistema, que reinicia o aparelho. As requisicoes de Diagnostico foram escolhidas para nao terem efeito colateral.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "X-Api-Key",
+        "type": "string"
+      },
+      {
+        "key": "value",
+        "value": "{{api_key}}",
+        "type": "string"
+      },
+      {
+        "key": "in",
+        "value": "header",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://hidrovolt.local",
+      "type": "string"
+    },
+    {
+      "key": "network_mode",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "api_key_required",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "oversized_ssid",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Leitura",
+      "description": "Endpoints sem efeito colateral. Nenhum exige chave de API.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "health"
+              ]
+            },
+            "description": "Liveness barato. E o endpoint que um watchdog externo deve consultar.\n\nResponde nos dois modos de rede: station (na sua rede) e access_point (o AP de configuracao Hidrovolt-Setup-XXXXXX)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('content-type json', () =>",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "pm.test('resposta nao e cacheada', () =>",
+                  "  pm.expect(pm.response.headers.get('Cache-Control')).to.eql('no-store'));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('status ok', () => pm.expect(body.status).to.eql('ok'));",
+                  "pm.test('uptime_s numerico', () => pm.expect(body.uptime_s).to.be.a('number'));",
+                  "pm.test('firmware_version preenchida', () =>",
+                  "  pm.expect(body.firmware_version).to.be.a('string').and.to.not.be.empty);",
+                  "pm.test('modo de rede conhecido', () =>",
+                  "  pm.expect(['station', 'access_point']).to.include(body.network_mode));",
+                  "",
+                  "// Guarda o modo para as proximas requisicoes darem contexto na falha.",
+                  "pm.collectionVariables.set('network_mode', body.network_mode);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Device",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/device",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "device"
+              ]
+            },
+            "description": "Identidade do aparelho somada ao estado da rede. E o endpoint que um app usa para confirmar que achou o aparelho certo.\n\nO serial vem do MAC do radio Wi-Fi, unico de fabrica.\n\nO teste grava o IP em device_ip: e o plano B para quando o mDNS nao resolve na sua rede."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('bloco device presente', () => pm.expect(body.device).to.be.an('object'));",
+                  "pm.test('serial com 12 digitos hex', () =>",
+                  "  pm.expect(body.device.serial).to.match(/^[0-9A-F]{12}$/));",
+                  "pm.test('mac no formato AA:BB:CC:DD:EE:FF', () =>",
+                  "  pm.expect(body.device.mac).to.match(/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/));",
+                  "pm.test('url mDNS coerente com o hostname', () =>",
+                  "  pm.expect(body.device.url).to.eql('http://' + body.device.hostname + '.local/'));",
+                  "pm.test('chip e um alvo com Wi-Fi', () =>",
+                  "  pm.expect([\"esp32\", \"esp32s2\", \"esp32s3\", \"esp32c2\", \"esp32c3\", \"esp32c6\"]).to.include(body.device.chip));",
+                  "pm.test('ip no formato IPv4', () =>",
+                  "  pm.expect(body.network.ip).to.match(/^\\d{1,3}(\\.\\d{1,3}){3}$/));",
+                  "",
+                  "// Plano B quando o mDNS nao resolve: troque base_url por este IP.",
+                  "pm.environment.set('device_ip', body.network.ip);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "System",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/system",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "system"
+              ]
+            },
+            "description": "Diagnostico do chip: memoria, nucleos, motivo do ultimo reset, versao do ESP-IDF.\n\nO campo a observar num aparelho em campo e heap_min_free_bytes: ele guarda o pior momento desde o boot. Se estiver caindo dia apos dia, ha vazamento de memoria em algum lugar.\n\nreset_reason 'brownout' aponta para fonte fraca; 'panic', para bug no firmware."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('cores 1 ou 2', () => pm.expect(body.cores).to.be.oneOf([1, 2]));",
+                  "pm.test('heap livre positivo', () => pm.expect(body.heap_free_bytes).to.be.above(0));",
+                  "pm.test('minimo historico nao supera o livre atual', () =>",
+                  "  pm.expect(body.heap_min_free_bytes).to.be.at.most(body.heap_free_bytes));",
+                  "pm.test('motivo do reset conhecido', () =>",
+                  "  pm.expect([\"poweron\", \"external\", \"software\", \"panic\", \"int_wdt\", \"task_wdt\", \"wdt\", \"deepsleep\", \"brownout\", \"sdio\", \"unknown\"]).to.include(body.reset_reason));",
+                  "pm.test('versao do idf no formato vX.Y', () =>",
+                  "  pm.expect(body.idf_version).to.match(/^v\\d+\\.\\d+/));",
+                  "",
+                  "// Aviso, nao falha: o limite util depende do que voce acrescentou ao firmware.",
+                  "if (body.heap_min_free_bytes < 20000) {",
+                  "  console.warn('heap minimo baixo: ' + body.heap_min_free_bytes + ' bytes');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Telemetria — leitura atual",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/telemetry",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "telemetry"
+              ]
+            },
+            "description": "A amostra mais recente do buffer circular.\n\nreading vem null enquanto a primeira amostra nao chegou — o que dura, no maximo, um intervalo de amostragem depois do boot (2 s por padrao). O campo vem explicitamente null, e nao ausente, para o cliente distinguir 'ainda nao amostrou' de 'campo que eu nao conheco'.\n\nuptime_ms e o tempo desde o boot, nao a hora do dia: o aparelho nao sincroniza relogio."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('interval_ms positivo', () => pm.expect(body.interval_ms).to.be.above(0));",
+                  "pm.test('samples_stored numerico', () =>",
+                  "  pm.expect(body.samples_stored).to.be.a('number'));",
+                  "",
+                  "if (body.reading === null) {",
+                  "  pm.test('sem amostra ainda: buffer vazio (normal logo apos o boot)', () =>",
+                  "    pm.expect(body.samples_stored).to.eql(0));",
+                  "} else {",
+                  "  const r = body.reading;",
+                  "",
+                  "  ['uptime_ms', 'flow_lpm', 'pressure_bar', 'voltage_v', 'current_a', 'power_w']",
+                  "    .forEach((campo) =>",
+                  "      pm.test('campo ' + campo + ' numerico', () =>",
+                  "        pm.expect(r[campo]).to.be.a('number')));",
+                  "",
+                  "  // O sensor simulado deriva a potencia de V * I; conferir isso pega",
+                  "  // troca de unidade ou campo trocado na view.",
+                  "  pm.test('potencia coerente com tensao x corrente', () =>",
+                  "    pm.expect(r.power_w).to.be.closeTo(r.voltage_v * r.current_a, 1));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Telemetria — historico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/telemetry/history?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "telemetry",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "A janela guardada em RAM, da amostra mais antiga para a mais nova.\n\nO parametro limit e limitado a faixa [1, HV_TELEMETRY_HISTORY] pelo firmware: pedir mais do que existe devolve tudo, e um limit invalido ('abc', 0, negativo) vira 1 em vez de erro."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('count bate com o tamanho da lista', () =>",
+                  "  pm.expect(body.readings.length).to.eql(body.count));",
+                  "pm.test('respeita o limit pedido', () => pm.expect(body.count).to.be.at.most(20));",
+                  "pm.test('ordem cronologica crescente', () => {",
+                  "  for (let i = 1; i < body.readings.length; i++) {",
+                  "    pm.expect(body.readings[i].uptime_ms)",
+                  "      .to.be.at.least(body.readings[i - 1].uptime_ms);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Config — leitura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config"
+              ]
+            },
+            "description": "Configuracao efetiva do aparelho.\n\nA senha do Wi-Fi nunca aparece aqui: a view expoe apenas wifi_provisioned, o fato de existir uma configuracao. Ha um teste que cobra isso.\n\napi_key_required diz se o firmware foi compilado com HV_API_KEY. O valor e guardado para a pasta Diagnostico saber o que esperar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('mdns_url coerente com o hostname', () =>",
+                  "  pm.expect(body.mdns_url).to.eql('http://' + body.hostname + '.local/'));",
+                  "pm.test('wifi_provisioned booleano', () =>",
+                  "  pm.expect(body.wifi_provisioned).to.be.a('boolean'));",
+                  "pm.test('telemetry_interval_ms positivo', () =>",
+                  "  pm.expect(body.telemetry_interval_ms).to.be.above(0));",
+                  "",
+                  "// Regressao de seguranca: a senha do Wi-Fi nao pode vazar por aqui.",
+                  "pm.test('a senha do Wi-Fi nunca e exposta', () => {",
+                  "  pm.expect(body).to.not.have.property('wifi_password');",
+                  "  pm.expect(JSON.stringify(body).toLowerCase()).to.not.include('password');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('api_key_required', String(body.api_key_required));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Painel HTML",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": []
+            },
+            "description": "O painel embutido no binario. Nao e JSON: e a pagina estatica que o firmware serve na raiz, e que consome a propria API pelo navegador.\n\nEla cabe em ~3 KB porque nao usa framework, imagem nem fonte externa — cada byte aqui ocupa flash no aparelho."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('content-type html', () =>",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'));",
+                  "pm.test('e a pagina do Hidrovolt', () =>",
+                  "  pm.expect(pm.response.text()).to.include('<title>Hidrovolt</title>'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Configuracao",
+      "description": "Escritas protegidas por X-Api-Key quando HV_API_KEY foi compilada.\n\nAs duas respondem 202 e so passam a valer no proximo boot: aplicar na hora derrubaria o Wi-Fi (e a conexao de quem esta configurando) no meio da requisicao, e o cliente nunca saberia se deu certo.",
+      "item": [
+        {
+          "name": "Wi-Fi — gravar credenciais",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/wifi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "wifi"
+              ]
+            },
+            "description": "Grava as credenciais na NVS. Responde 202: aceito, mas ainda nao aplicado.\n\nE o caminho usado quando o aparelho esta no AP de setup (Hidrovolt-Setup-XXXXXX, senha padrao 'hidrovolt', responde em http://192.168.4.1). Preencha wifi_ssid e wifi_password no environment.\n\nValidacao do firmware: SSID de 1 a 32 bytes; senha vazia (rede aberta) ou de 8 a 63 bytes.\n\nApos o 202, chame Sistema > Reboot para aplicar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ssid\": \"{{wifi_ssid}}\",\n  \"password\": \"{{wifi_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202 (aceito, aplica no proximo boot)', () =>",
+                  "  pm.response.to.have.status(202));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('confirmacao recebida', () => pm.expect(body.accepted).to.be.true);",
+                  "pm.test('instrui a reiniciar', () =>",
+                  "  pm.expect(body.message.toLowerCase()).to.include('reinicie'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Hostname mDNS — trocar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/device",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "device"
+              ]
+            },
+            "description": "Troca o nome pelo qual o aparelho responde na rede local. Com 'bomba-01', ele passa a atender em http://bomba-01.local depois de reiniciar.\n\nUtil quando ha varios Hidrovolts na mesma rede: sem isso, dois aparelhos disputariam o mesmo nome.\n\nRegras (vindas do DNS): letras, digitos e hifen; sem hifen nas pontas; ate 32 caracteres. O firmware normaliza para minusculas.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hostname\": \"{{new_hostname}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202', () => pm.response.to.have.status(202));",
+                  "",
+                  "const body = pm.response.json();",
+                  "const esperado = String(pm.environment.get('new_hostname') || '').toLowerCase();",
+                  "",
+                  "pm.test('confirmacao recebida', () => pm.expect(body.accepted).to.be.true);",
+                  "pm.test('mensagem cita o novo hostname', () =>",
+                  "  pm.expect(body.message.toLowerCase()).to.include(esperado));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sistema",
+      "description": "Reinicia o aparelho. Fora do smoke test por motivos obvios.",
+      "item": [
+        {
+          "name": "Reboot",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/system/reboot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "system",
+                "reboot"
+              ]
+            },
+            "description": "Reinicia o aparelho.\n\nATENCAO: esta pasta fica de fora do smoke test do Collection Runner, por motivos obvios.\n\nO firmware espera ~500 ms antes de reiniciar, justamente para conseguir entregar este 202. Sem esse atraso, voce veria a conexao cair sem saber se o comando foi aceito."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 202 (aceito, reinicia em seguida)', () =>",
+                  "  pm.response.to.have.status(202));",
+                  "",
+                  "const body = pm.response.json();",
+                  "pm.test('confirmacao recebida', () => pm.expect(body.accepted).to.be.true);",
+                  "",
+                  "console.log('O aparelho reinicia em ~500 ms. Espere alguns segundos ' +",
+                  "            'antes da proxima requisicao.');"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Diagnostico",
+      "description": "Confere o contrato de erro da API: status, envelope e code estavel.\n\nNenhuma destas requisicoes tem efeito colateral — todas param antes de gravar qualquer coisa.",
+      "item": [
+        {
+          "name": "404 — rota inexistente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/nao-existe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "nao-existe"
+              ]
+            },
+            "description": "Confere que uma rota desconhecida devolve JSON, e nao a pagina de erro em HTML do ESP-IDF.\n\nSem a rota curinga do firmware, um cliente que espera JSON receberia HTML e quebraria de um jeito confuso."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));",
+                  "pm.test('erro em JSON, nao em HTML', () =>",
+                  "  pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('envelope de erro padrao', () => pm.expect(body.error).to.be.an('object'));",
+                  "pm.test('code estavel', () => pm.expect(body.error.code).to.eql('not_found'));",
+                  "pm.test('mensagem para humanos', () =>",
+                  "  pm.expect(body.error.message).to.be.a('string').and.to.not.be.empty);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "400 — SSID vazio",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/wifi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "wifi"
+              ]
+            },
+            "description": "A validacao de credenciais mora no dominio (WifiCredentials::validate), nao no controller: sao as regras do 802.11, e valem independentemente de terem chegado por HTTP.\n\nNao ha efeito colateral: a gravacao so acontece depois da validacao passar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ssid\": \"\",\n  \"password\": \"12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('code bad_request', () => pm.expect(body.error.code).to.eql('bad_request'));",
+                  "pm.test('mensagem aponta o campo', () =>",
+                  "  pm.expect(body.error.message.toLowerCase()).to.include('ssid'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "400 — hostname invalido",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/device",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "device"
+              ]
+            },
+            "description": "Hifen nas pontas e recusado: um nome fora das regras do DNS simplesmente nao seria resolvido pela rede, e o aparelho ficaria inacessivel pelo .local ate alguem regrava-lo pela serial.\n\nNao ha efeito colateral: nada e gravado quando a validacao falha.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hostname\": \"-invalido-\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('code bad_request', () => pm.expect(body.error.code).to.eql('bad_request'));",
+                  "pm.test('mensagem explica a regra', () =>",
+                  "  pm.expect(body.error.message.toLowerCase()).to.include('hifen'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "413 — corpo acima do limite",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/wifi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "wifi"
+              ]
+            },
+            "description": "O firmware recusa corpos acima de 512 bytes ANTES de alocar memoria, com base no Content-Length. Ler primeiro para descobrir que e grande demais seria exatamente o problema que o limite existe para evitar.\n\nO corpo desta requisicao e montado no pre-request script: um SSID de 700 caracteres. Nada e gravado — a recusa acontece antes de o JSON ser lido.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ssid\": \"{{oversized_ssid}}\",\n  \"password\": \"12345678\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// 700 caracteres estouram o teto de 512 bytes definido em",
+                  "// http/controllers/settings.cpp (kMaxBody).",
+                  "pm.collectionVariables.set('oversized_ssid', 'x'.repeat(700));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 413', () => pm.response.to.have.status(413));",
+                  "",
+                  "const body = pm.response.json();",
+                  "",
+                  "pm.test('code payload_too_large', () =>",
+                  "  pm.expect(body.error.code).to.eql('payload_too_large'));",
+                  "pm.test('mensagem cita o limite em bytes', () =>",
+                  "  pm.expect(body.error.message).to.match(/\\d+ bytes/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "401 — sem a chave de API",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/device",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "device"
+              ]
+            },
+            "description": "Envia sem o header X-Api-Key (auth 'noauth' nesta requisicao).\n\nO hostname do corpo e invalido de proposito: assim a requisicao nao tem efeito colateral em nenhum dos dois casos. Como a guarda de chave roda ANTES de o corpo ser lido, o resultado revela qual das duas barreiras pegou primeiro:\n\n- 401 quando o firmware foi compilado com HV_API_KEY;\n- 400 quando nao foi (guarda desativada, cai na validacao do hostname).\n\nRode Leitura > Config antes para o teste saber o que esperar.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hostname\": \"-invalido-\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const flag = pm.collectionVariables.get('api_key_required');",
+                  "",
+                  "if (flag === 'true') {",
+                  "  pm.test('status 401 sem a chave', () => pm.response.to.have.status(401));",
+                  "  pm.test('code unauthorized', () =>",
+                  "    pm.expect(pm.response.json().error.code).to.eql('unauthorized'));",
+                  "} else if (flag === 'false') {",
+                  "  pm.test('guarda desativada: cai na validacao do hostname (400)', () =>",
+                  "    pm.response.to.have.status(400));",
+                  "  console.log('HV_API_KEY nao foi compilada; a guarda de chave esta desativada.');",
+                  "} else {",
+                  "  pm.test('401 ou 400, conforme HV_API_KEY estar compilada', () =>",
+                  "    pm.expect(pm.response.code).to.be.oneOf([400, 401]));",
+                  "  console.log('Rode Leitura > Config antes para um teste exato.');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "CORS — preflight",
+          "request": {
+            "method": "OPTIONS",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/config/wifi",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "config",
+                "wifi"
+              ]
+            },
+            "description": "O navegador envia um OPTIONS antes de um PUT com header customizado, perguntando se pode. E por isso que existe a rota curinga de OPTIONS no firmware.\n\nO CORS e liberado de proposito: a API ja e acessivel a qualquer um na rede local, e bloquear o navegador nao acrescentaria seguranca — so impediria que um painel servido de outro lugar consumisse o aparelho."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('libera qualquer origem', () =>",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.eql('*'));",
+                  "pm.test('permite PUT', () =>",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Methods')).to.include('PUT'));",
+                  "pm.test('permite o header X-Api-Key', () =>",
+                  "  pm.expect(pm.response.headers.get('Access-Control-Allow-Headers'))",
+                  "    .to.include('X-Api-Key'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    }
+  ]
+}
