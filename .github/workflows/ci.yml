@@ -17,7 +17,7 @@ jobs:
         name: clang-format
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Instalar clang-format
               run: pip install clang-format==22.1.8
@@ -36,7 +36,7 @@ jobs:
             matrix:
                 chip: [esp32, esp32c3]
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
 
             - name: Compilar
               uses: espressif/esp-idf-ci-action@v1
