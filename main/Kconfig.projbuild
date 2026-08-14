@@ -1,0 +1,75 @@
+menu "Hidrovolt"
+
+config HV_HOSTNAME
+    string "Nome mDNS do dispositivo"
+    default "hidrovolt"
+    help
+        Nome anunciado na rede local. Com o valor padrão o aparelho responde
+        em http://hidrovolt.local
+
+        Este é apenas o padrão de fábrica: um nome gravado depois via
+        PUT /api/v1/config/device tem prioridade sobre ele.
+
+config HV_WIFI_SSID
+    string "SSID do Wi-Fi (opcional)"
+    default ""
+    help
+        Rede à qual o dispositivo tenta se conectar quando ainda não há nada
+        gravado na NVS. Deixe vazio para provisionar pela API depois — o
+        aparelho sobe um ponto de acesso de configuração nesse caso.
+
+config HV_WIFI_PASSWORD
+    string "Senha do Wi-Fi (opcional)"
+    default ""
+    help
+        Fica embutida no binário em texto puro. Para builds distribuídas,
+        prefira deixar vazio e provisionar pela API.
+
+config HV_API_KEY
+    string "Chave exigida nos endpoints de escrita (opcional)"
+    default ""
+    help
+        Quando preenchida, os endpoints que gravam configuração ou reiniciam o
+        aparelho passam a exigir o cabeçalho X-Api-Key com este valor.
+
+        Vazio (padrão) deixa a API aberta na rede local. Como o transporte é
+        HTTP puro, a chave protege contra acesso casual, não contra quem
+        consegue capturar o tráfego.
+
+config HV_AP_PASSWORD
+    string "Senha do ponto de acesso de configuração"
+    default "hidrovolt"
+    help
+        Usada no AP "Hidrovolt-Setup-XXXXXX" que sobe quando não há credenciais
+        válidas. Precisa ter ao menos 8 caracteres (exigência do WPA2).
+
+config HV_HTTP_PORT
+    int "Porta do servidor HTTP"
+    default 80
+    range 1 65535
+    help
+        80 é o padrão, e é o que permite abrir http://hidrovolt.local sem
+        digitar a porta.
+
+config HV_TELEMETRY_INTERVAL_MS
+    int "Intervalo entre amostras de telemetria (ms)"
+    default 2000
+    range 100 3600000
+    help
+        De quanto em quanto tempo a task de amostragem pergunta uma leitura ao
+        sensor. Valores muito baixos gastam CPU e enchem o histórico rápido.
+
+config HV_TELEMETRY_HISTORY
+    int "Quantidade de amostras guardadas na memória"
+    default 60
+    range 1 600
+    help
+        Tamanho do buffer circular consultado por GET /api/v1/telemetry/history.
+        O buffer é alocado uma vez, no boot, e nunca cresce: com o padrão de 60
+        amostras a 2 s, o histórico cobre os últimos 2 minutos e ocupa cerca de
+        2 KB de RAM.
+
+        Cada amostra ocupa 32 bytes. Multiplique antes de aumentar muito: um
+        ESP32 tem poucas centenas de KB de RAM.
+
+endmenu
