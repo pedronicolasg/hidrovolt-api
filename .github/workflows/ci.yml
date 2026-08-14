@@ -1,0 +1,60 @@
+name: CI
+
+on:
+    push:
+        branches: [main]
+        paths-ignore: ["**.md", "docs/**", "LICENSE"]
+    pull_request:
+        paths-ignore: ["**.md", "docs/**", "LICENSE"]
+    workflow_dispatch:
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    format:
+        name: clang-format
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Instalar clang-format
+              run: pip install clang-format==22.1.8
+
+            - name: Conferir formatação
+              run: |
+                  clang-format --version
+                  clang-format --dry-run --Werror \
+                    $(find main -name '*.cpp' -o -name '*.hpp')
+
+    build:
+        name: ${{ matrix.chip }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                chip: [esp32, esp32c3]
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Compilar
+              uses: espressif/esp-idf-ci-action@v1
+              with:
+                  esp_idf_version: v5.3.2
+                  target: ${{ matrix.chip }}
+                  command: idf.py build
+
+            - name: Conferir orçamento de flash
+              run: |
+                  LIMIT=$((0x177000))   # 1500K, de CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE
+                  SIZE=$(stat -c%s build/hidrovolt.bin)
+                  PCT=$((SIZE * 100 / LIMIT))
+
+                  echo "| ${{ matrix.chip }} | $SIZE bytes | $LIMIT bytes | $PCT% |" \
+                    >> "$GITHUB_STEP_SUMMARY"
+
+                  if [ "$SIZE" -gt "$LIMIT" ]; then
+                    echo "::error::o app de ${{ matrix.chip }} nao cabe na particao factory"
+                    exit 1
+                  fi

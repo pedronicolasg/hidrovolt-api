@@ -1,0 +1,55 @@
+name: Release
+
+on:
+    push:
+        tags: ["v*"]
+    workflow_dispatch:
+
+permissions:
+    contents: write
+
+jobs:
+    firmware:
+        name: ${{ matrix.chip }}
+        runs-on: ubuntu-latest
+        strategy:
+            fail-fast: false
+            matrix:
+                chip: [esp32, esp32s2, esp32s3, esp32c2, esp32c3, esp32c6]
+        steps:
+            - uses: actions/checkout@v4
+
+            - name: Compilar
+              uses: espressif/esp-idf-ci-action@v1
+              with:
+                  esp_idf_version: v5.3.2
+                  target: ${{ matrix.chip }}
+                  command: |
+                      idf.py build
+                      cd build && esptool.py --chip ${{ matrix.chip }} merge_bin \
+                        -o ../hidrovolt-${{ matrix.chip }}.bin @flash_project_args
+
+            - name: Conferir orçamento de flash
+              run: |
+                  LIMIT=$((0x177000))
+                  SIZE=$(stat -c%s build/hidrovolt.bin)
+                  PCT=$((SIZE * 100 / LIMIT))
+
+                  echo "${{ matrix.chip }}: app $SIZE bytes de $LIMIT ($PCT%)" \
+                    >> "$GITHUB_STEP_SUMMARY"
+
+                  if [ "$SIZE" -gt "$LIMIT" ]; then
+                    echo "::error::o app de ${{ matrix.chip }} nao cabe na particao factory"
+                    exit 1
+                  fi
+
+            - uses: actions/upload-artifact@v4
+              with:
+                  name: hidrovolt-${{ matrix.chip }}
+                  path: hidrovolt-${{ matrix.chip }}.bin
+
+            - name: Anexar à release
+              if: startsWith(github.ref, 'refs/tags/')
+              uses: softprops/action-gh-release@v2
+              with:
+                  files: hidrovolt-${{ matrix.chip }}.bin

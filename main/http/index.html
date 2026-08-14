@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Hidrovolt</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 2rem 1rem;
+        max-width: 44rem;
+        margin-inline: auto;
+      }
+      h1 {
+        font-size: 1.4rem;
+        margin: 0 0 0.25rem;
+      }
+      h2 {
+        font-size: 1rem;
+        margin: 0 0 0.5rem;
+      }
+      p.sub {
+        margin: 0 0 1.5rem;
+        opacity: 0.7;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.4rem 1rem;
+        margin: 0 0 1.5rem;
+      }
+      dt {
+        opacity: 0.7;
+      }
+      dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      code {
+        background: rgba(127, 127, 127, 0.16);
+        padding: 0.1rem 0.35rem;
+        border-radius: 0.25rem;
+      }
+      ul {
+        padding-left: 1.1rem;
+      }
+      li {
+        margin: 0.2rem 0;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Hidrovolt</h1>
+    <p class="sub" id="sub">carregando...</p>
+
+    <dl id="live"></dl>
+
+    <h2>Endpoints</h2>
+    <ul>
+      <li><code>GET /api/v1/health</code></li>
+      <li><code>GET /api/v1/device</code></li>
+      <li><code>GET /api/v1/system</code></li>
+      <li><code>GET /api/v1/telemetry</code></li>
+      <li><code>GET /api/v1/telemetry/history?limit=20</code></li>
+      <li><code>GET /api/v1/config</code></li>
+      <li><code>PUT /api/v1/config/wifi</code></li>
+      <li><code>PUT /api/v1/config/device</code></li>
+      <li><code>POST /api/v1/system/reboot</code></li>
+    </ul>
+
+    <script>
+      const fields = {
+        flow_lpm: ["Vazao (L/min)", 2],
+        pressure_bar: ["Pressao (bar)", 2],
+        voltage_v: ["Tensao (V)", 1],
+        current_a: ["Corrente (A)", 2],
+        power_w: ["Potencia (W)", 0],
+      };
+
+      async function tick() {
+        const sub = document.getElementById("sub");
+
+        try {
+          const [device, telemetry] = await Promise.all([
+            fetch("/api/v1/device").then((r) => r.json()),
+            fetch("/api/v1/telemetry").then((r) => r.json()),
+          ]);
+
+          sub.textContent =
+            `${device.device.name} - ${device.device.chip}` +
+            ` - fw ${device.device.firmware_version} - ${device.network.ip}`;
+
+          const reading = telemetry.reading;
+          document.getElementById("live").innerHTML = reading
+            ? Object.entries(fields)
+                .map(
+                  ([key, [label, digits]]) =>
+                    `<dt>${label}</dt><dd>${reading[key].toFixed(digits)}</dd>`,
+                )
+                .join("")
+            : "<dt>telemetria</dt><dd>aguardando primeira amostra</dd>";
+        } catch (err) {
+          sub.textContent = "sem comunicacao com o dispositivo";
+        }
+      }
+
+      tick();
+      setInterval(tick, 2000);
+    </script>
+  </body>
+</html>
