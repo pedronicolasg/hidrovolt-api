@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -137,6 +137,37 @@ dialog li { display: flex; gap: .75rem; padding-block: .5rem; border-top: 1px so
 dialog li span { font-size: .75rem; font-weight: 700; color: var(--deep); width: 2.75rem; flex: none; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; overflow-wrap: anywhere; }
 
+.splash { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 1.25rem; text-align: center;
+  padding: 2rem calc(1.25rem + env(safe-area-inset-right)) calc(2rem + env(safe-area-inset-bottom)); overflow: auto; overscroll-behavior: contain;
+  background: radial-gradient(60% 55% at 50% 38%, var(--mid), transparent 70%), var(--navy); color: var(--white);
+  transition: opacity .6s var(--ease), visibility .6s; }
+.splash.done { opacity: 0; visibility: hidden; }
+.splash-art { position: relative; width: min(17rem, 68vw); aspect-ratio: 630 / 580; }
+.splash-art svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.splash-art .ghost { fill: rgba(255,255,255,.16); }
+.splash-art .grow-in { fill: var(--white); animation: rise 3.2s var(--ease) infinite; }
+@keyframes rise { 0% { clip-path: inset(100% 0 0 0); opacity: 1; } 70%, 85% { clip-path: inset(0 0 0 0); opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+.splash-sun { position: absolute; width: 22%; aspect-ratio: 1; border-radius: 50%; background: var(--sun); left: 39%; top: -8%; animation: dawn 3.2s var(--ease) infinite alternate; }
+@keyframes dawn { from { transform: translateY(70%); opacity: .35; } to { transform: translateY(-15%); opacity: 1; } }
+.splash strong { font-size: 2rem; letter-spacing: -.02em; }
+.splash p { max-width: 34ch; text-wrap: balance; color: #cfe4ff; min-height: 3em; }
+.bar { width: min(20rem, 74vw); height: .4rem; border-radius: 99px; background: rgba(255,255,255,.18); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--sun); transform-origin: left; transform: scaleX(0); transition: transform 1s linear; }
+.splash small { color: #9fb6dc; font-variant-numeric: tabular-nums; }
+
+.loading :is(.percent, .sentence, .volts, .chain .value, .facts:not(.local) dd, #flow-status, #history-count, .chart output, .chart p:not(.legend), .chart svg, #hw-status),
+.skel, .bone { color: transparent !important; border-radius: .5rem; background: linear-gradient(100deg, #e2ebf7 30%, #f4f8fd 50%, #e2ebf7 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+.loading .sky :is(.percent, .sentence, .volts), .loading .node { background: linear-gradient(100deg, rgba(255,255,255,.14) 30%, rgba(255,255,255,.32) 50%, rgba(255,255,255,.14) 70%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+.loading .node { background-image: linear-gradient(100deg, #dbe6f5 30%, #f4f8fd 50%, #dbe6f5 70%); border-color: transparent; color: transparent; }
+.loading .percent { width: 3.2em; } .loading .sentence { height: 3rem; width: 16rem; max-width: 100%; margin-bottom: .5rem; } .loading .volts { height: 1.5rem; width: 12rem; }
+.loading .percent small, .loading .chart output { color: transparent; }
+.loading .chart path { visibility: hidden; }
+.loading .chain .value { width: 3rem; max-width: 90%; height: 1.2em; }
+.loading .facts:not(.local) dd { width: 6rem; max-width: 100%; height: 2.4rem; }
+.bone { display: block; height: 1rem; width: 100%; }
+.bone.short { width: 55%; height: .75rem; margin-top: .4rem; }
+@keyframes shimmer { to { background-position: -300% 0; } }
+
 footer { background: var(--navy); color: #c3d0ea; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); font-size: .875rem; }
 footer p { max-width: 70ch; margin-bottom: .5rem; }
 
@@ -156,11 +187,24 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
 .still *, .still *::before { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 </style>
+<noscript><style>.splash { display: none; }</style></noscript>
 </head>
 <body>
+<div class="splash" id="splash">
+  <div class="splash-art" aria-hidden="true">
+    <div class="splash-sun"></div>
+    <svg class="ghost" viewBox="200 230 630 580"><use href="#mark"/></svg>
+    <svg class="grow-in" viewBox="200 230 630 580"><use href="#mark"/></svg>
+  </div>
+  <strong translate="no">Hidrovolt</strong>
+  <p id="splash-text" role="status">Ligando a horta…</p>
+  <div class="bar" aria-hidden="true"><i id="splash-bar"></i></div>
+  <small id="splash-time">0 s</small>
+  <button class="btn" id="splash-skip" type="button" hidden>Ver o painel enquanto carrega</button>
+</div>
 <a class="skip" href="#content">Ir para o conteúdo</a>
 
-<div class="sky">
+<div class="sky" data-behind inert>
   <svg class="sky-art" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <path fill="#014f99" d="M0 0H520C820 60 1090 190 1200 330V600H260C150 590 60 560 0 520Z"/>
     <path fill="#01427f" d="M640 40C860 110 1080 230 1170 350C1090 480 930 570 760 600H610C500 500 450 390 460 280C470 170 540 90 640 40Z"/>
@@ -192,7 +236,7 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
   </div>
 </div>
 
-<main class="wrap" id="content">
+<main class="wrap" id="content" data-behind inert>
   <p class="notice" id="notice" role="alert" hidden></p>
   <section id="sim-slot" hidden></section>
 
@@ -216,7 +260,7 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
   <section aria-labelledby="equip-title">
     <div class="head"><h2 id="equip-title">Equipamentos da horta</h2><p id="equip-clock"></p></div>
     <ul class="equip" id="equip-list"></ul>
-    <dl class="facts">
+    <dl class="facts local">
       <div><dt>Ligados agora</dt><dd id="equip-now">–</dd></div>
       <div><dt>Consumo por dia</dt><dd id="equip-day">–</dd></div>
       <div><dt>Da bateria utilizável (360 Wh)</dt><dd id="equip-share">–</dd></div>
@@ -258,11 +302,11 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
   <div class="split">
     <section aria-labelledby="hw-title">
       <div class="head"><h2 id="hw-title">Componentes</h2><p id="hw-status"></p></div>
-      <ul class="rows" id="hw-list"><li>Carregando…</li></ul>
+      <ul class="rows" id="hw-list" aria-label="Carregando componentes…"><li><span class="grow"><span class="bone"></span><span class="bone short"></span></span></li><li><span class="grow"><span class="bone"></span><span class="bone short"></span></span></li><li><span class="grow"><span class="bone"></span><span class="bone short"></span></span></li><li><span class="grow"><span class="bone"></span><span class="bone short"></span></span></li><li><span class="grow"><span class="bone"></span><span class="bone short"></span></span></li></ul>
     </section>
     <section aria-labelledby="sys-title">
       <div class="head"><h2 id="sys-title">Controlador</h2><span class="tag" id="source">ESP32</span></div>
-      <dl class="rows" id="sys-list"><div>Carregando…</div></dl>
+      <dl class="rows" id="sys-list" aria-label="Carregando controlador…"><div><span class="grow"><span class="bone"></span></span></div><div><span class="grow"><span class="bone"></span></span></div><div><span class="grow"><span class="bone"></span></span></div><div><span class="grow"><span class="bone"></span></span></div><div><span class="grow"><span class="bone"></span></span></div></dl>
     </section>
   </div>
 
@@ -284,7 +328,7 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
   </dialog>
 </main>
 
-<footer>
+<footer data-behind inert>
   <div class="wrap">
     <p>Tensão e corrente são lidas pelos sensores. Carga, potência e estágio são estimados a partir delas.</p>
     <p id="ident"></p>
@@ -702,6 +746,39 @@ dialog.addEventListener("click", (event) => {
 renderEquipment();
 setInterval(updateEquipment, 2000);
 
+const SPLASH_MESSAGES = [
+  [0, "Ligando a horta…"],
+  [5, "O servidor gratuito estava dormindo. Acordar leva cerca de 1 minuto."],
+  [30, "Compilando o dia: sol, bateria e bombas…"],
+  [55, "Quase lá. Esperando a primeira leitura…"],
+  [100, "Está demorando mais que o normal. Continuamos tentando…"],
+];
+const startedAt = Date.now();
+let ready = false;
+
+function updateSplash() {
+  const seconds = Math.floor((Date.now() - startedAt) / 1000);
+  const message = SPLASH_MESSAGES.findLast(([from]) => seconds >= from)[1];
+  if ($("splash-text").textContent !== message) $("splash-text").textContent = message;
+  $("splash-time").textContent = seconds + " s";
+  $("splash-bar").style.transform = "scaleX(" + Math.min(0.95, seconds / 60) + ")";
+  if (seconds >= 8) $("splash-skip").hidden = false;
+}
+
+const splashTimer = setInterval(updateSplash, 1000);
+
+function hideSplash() {
+  clearInterval(splashTimer);
+  $("splash").classList.add("done");
+  for (const node of document.querySelectorAll("[data-behind]")) node.inert = false;
+}
+
+$("splash-skip").addEventListener("click", () => {
+  hideSplash();
+  $("content").setAttribute("tabindex", "-1");
+  $("content").focus({ preventScroll: true });
+});
+
 async function tick() {
   try {
     const [device, telemetry, system, hardware, history] = await Promise.all(
@@ -713,10 +790,17 @@ async function tick() {
     showNotice(renderHardware(hardware));
     if (telemetry.reading) renderReading(telemetry.reading);
     renderHistory(history);
+    if (!ready) {
+      ready = true;
+      document.documentElement.classList.remove("loading");
+      hideSplash();
+    }
     $("stamp").textContent = "Atualizado às " + new Intl.DateTimeFormat("pt-BR", { timeStyle: "medium" }).format(new Date());
   } catch {
-    setLink("bad", "Sem comunicação");
-    showNotice("O controlador não respondeu. Confira a rede; uma nova tentativa é feita a cada 2 segundos.");
+    if (ready || Date.now() - startedAt > 100000) {
+      setLink("bad", "Sem comunicação");
+      showNotice("O controlador não respondeu. Confira a rede; uma nova tentativa é feita a cada 2 segundos.");
+    }
   }
   setTimeout(tick, 2000);
 }

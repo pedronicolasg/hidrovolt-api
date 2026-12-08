@@ -19,8 +19,8 @@
   const slot = document.getElementById("sim-slot");
   slot.innerHTML =
     '<div class="head"><h2>Um dia na simulação</h2><p>Clima real do NASA POWER, hardware emulado</p></div>' +
-    '<div class="chart"><p id="sim-status">Aguardando o servidor…</p>' +
-    '<svg viewBox="0 0 287 100" preserveAspectRatio="none" role="img" aria-label="Irradiância, potência e carga ao longo do tempo simulado">' +
+    '<div class="chart"><p id="sim-status" class="skel">Aguardando o servidor…</p>' +
+    '<svg class="skel" viewBox="0 0 287 100" preserveAspectRatio="none" role="img" aria-label="Irradiância, potência e carga ao longo do tempo simulado">' +
     SERIES.map(([, , color]) => `<path class="stroke" stroke="${color}"/>`).join("") +
     '</svg><p class="legend">' +
     SERIES.map(([, , color, label]) => `<span style="color:${color}">${label}</span>`).join("") +
@@ -42,6 +42,7 @@
       root.style.setProperty("--sun-x", dayFraction.toFixed(3));
       root.style.setProperty("--level", Math.min(1, data.irradiance / 950).toFixed(3));
 
+      for (const node of slot.querySelectorAll(".skel")) node.classList.remove("skel");
       status.textContent =
         `${data.time}: sol a ${number(data.irradiance)} W/m², ar a ${number(data.temperature, 1)} °C, ` +
         `painel entregando ${number(data.panel_w, 1)} de ${number(data.available_w, 1)} W disponíveis, ` +
