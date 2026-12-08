@@ -13,4 +13,4 @@ Result<Payload> update_wifi(AppState& state, httpd_req_t* request);
 
 Result<Payload> update_device(AppState& state, httpd_req_t* request);
 
-}  // namespace hidrovolt::http::controllers::settings
+}

@@ -8,4 +8,4 @@ Result<Payload> show(const AppState& state) {
     return Payload::ok(views::health(state));
 }
 
-}  // namespace hidrovolt::http::controllers::health
+}

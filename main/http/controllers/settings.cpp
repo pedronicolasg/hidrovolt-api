@@ -26,7 +26,7 @@ Result<std::string> string_field(const cJSON* root, const char* name, bool requi
 
     if (node == nullptr || cJSON_IsNull(node)) {
         if (required) {
-            return ApiError::bad_request(std::string("campo '") + name + "' e obrigatorio");
+            return ApiError::bad_request(std::string("campo '") + name + "' é obrigatório");
         }
         return std::string();
     }
@@ -50,13 +50,13 @@ Result<JsonPtr> parse_body(httpd_req_t* request) {
 
     JsonPtr root(cJSON_Parse(body.value().c_str()));
     if (!root) {
-        return ApiError::bad_request("json invalido");
+        return ApiError::bad_request("json inválido");
     }
 
     return root;
 }
 
-}  // namespace
+}
 
 Result<Payload> show(const AppState& state) {
     return Payload::ok(views::config(state));
@@ -87,7 +87,7 @@ Result<Payload> update_wifi(AppState& state, httpd_req_t* request) {
     }
 
     if (state.settings.save_wifi_credentials(credentials) != ESP_OK) {
-        return ApiError::internal("nao foi possivel gravar as credenciais");
+        return ApiError::internal("não foi possível gravar as credenciais");
     }
 
     ESP_LOGI(TAG, "credenciais atualizadas para '%s'", credentials.ssid.c_str());
@@ -109,19 +109,19 @@ Result<Payload> update_device(AppState& state, httpd_req_t* request) {
     const auto hostname = services::sanitize_hostname(raw.value());
     if (!hostname.has_value()) {
         return ApiError::bad_request(
-            "hostname deve ter ate 32 caracteres alfanumericos ou hifen, sem hifen nas pontas");
+            "hostname deve ter até 32 caracteres alfanuméricos ou hífen, sem hífen nas pontas");
     }
 
     if (state.settings.set_hostname(*hostname) != ESP_OK) {
-        return ApiError::internal("nao foi possivel gravar o hostname");
+        return ApiError::internal("não foi possível gravar o hostname");
     }
 
     ESP_LOGI(TAG, "hostname mDNS atualizado para '%s'", hostname->c_str());
 
     return Payload::accepted(
-        views::ack("hostname salvo; apos reiniciar o dispositivo respondera "
+        views::ack("hostname salvo; após reiniciar o dispositivo responderá "
                    "em http://" +
                    *hostname + ".local"));
 }
 
-}  // namespace hidrovolt::http::controllers::settings
+}

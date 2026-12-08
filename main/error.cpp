@@ -34,4 +34,4 @@ const char* ApiError::code() const {
     return "internal_error";
 }
 
-}  // namespace hidrovolt
+}

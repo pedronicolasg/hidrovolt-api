@@ -35,4 +35,4 @@ private:
 bool start_sampler(TelemetryStore& store, std::unique_ptr<domain::SensorPort> sensor,
                    uint32_t interval_ms);
 
-}  // namespace hidrovolt::services
+}

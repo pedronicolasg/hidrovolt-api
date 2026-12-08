@@ -30,7 +30,7 @@ Result<std::string> read_body(httpd_req_t* request, std::size_t max_bytes) {
             continue;
         }
         if (chunk <= 0) {
-            return ApiError::internal("conexao interrompida ao ler o corpo");
+            return ApiError::internal("conexão interrompida ao ler o corpo");
         }
 
         received += static_cast<std::size_t>(chunk);
@@ -84,4 +84,4 @@ std::size_t query_size(httpd_req_t* request, const char* key, std::size_t fallba
     return std::clamp<std::size_t>(static_cast<std::size_t>(parsed), 1, max);
 }
 
-}  // namespace hidrovolt::http::request
+}

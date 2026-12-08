@@ -29,4 +29,4 @@ esp_err_t dispatch(httpd_req_t* request, Handler&& handler) {
     return finish(request, handler(request));
 }
 
-}  // namespace hidrovolt::http
+}

@@ -54,7 +54,7 @@ void apply_headers(httpd_req_t* request) {
     httpd_resp_set_hdr(request, "Access-Control-Allow-Headers", "Content-Type, X-Api-Key");
 }
 
-}  // namespace
+}
 
 Payload error_payload(const ApiError& error) {
     cJSON* root = cJSON_CreateObject();
@@ -64,7 +64,7 @@ Payload error_payload(const ApiError& error) {
         cJSON_Delete(root);
         cJSON_Delete(body);
         return Payload{error.status(),
-                       R"({"error":{"code":"internal_error","message":"sem memoria"}})"};
+                       R"({"error":{"code":"internal_error","message":"sem memory"}})"};
     }
 
     cJSON_AddStringToObject(body, "code", error.code());
@@ -96,4 +96,4 @@ esp_err_t finish(httpd_req_t* request, Result<Payload> result) {
     return httpd_resp_send(request, payload.body.data(), payload.body.size());
 }
 
-}  // namespace hidrovolt::http
+}

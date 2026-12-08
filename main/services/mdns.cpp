@@ -44,4 +44,4 @@ esp_err_t start(const domain::DeviceIdentity& identity) {
     return ESP_OK;
 }
 
-}  // namespace hidrovolt::services::mdns
+}

@@ -18,18 +18,18 @@ enum class ErrorKind {
 class ApiError {
 public:
     static ApiError bad_request(std::string message) {
-        return ApiError(ErrorKind::kBadRequest, "requisicao invalida: " + std::move(message));
+        return ApiError(ErrorKind::kBadRequest, "requisição inválida: " + std::move(message));
     }
 
     static ApiError unauthorized() {
-        return ApiError(ErrorKind::kUnauthorized, "credencial ausente ou invalida");
+        return ApiError(ErrorKind::kUnauthorized, "credencial ausente ou inválida");
     }
 
-    static ApiError not_found() { return ApiError(ErrorKind::kNotFound, "recurso nao encontrado"); }
+    static ApiError not_found() { return ApiError(ErrorKind::kNotFound, "recurso não encontrado"); }
 
     static ApiError payload_too_large(std::size_t max_bytes) {
         return ApiError(ErrorKind::kPayloadTooLarge,
-                        "corpo da requisicao excede " + std::to_string(max_bytes) + " bytes");
+                        "corpo da requisição excede " + std::to_string(max_bytes) + " bytes");
     }
 
     static ApiError internal(std::string message) {
@@ -69,4 +69,4 @@ private:
     std::optional<ApiError> error_;
 };
 
-}  // namespace hidrovolt
+}

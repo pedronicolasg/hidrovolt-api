@@ -26,4 +26,4 @@ struct WifiCredentials {
     std::optional<std::string> validate() const;
 };
 
-}  // namespace hidrovolt::domain
+}

@@ -8,7 +8,7 @@ const char* to_string(NetworkMode mode) {
 
 std::optional<std::string> WifiCredentials::validate() const {
     if (ssid.empty()) {
-        return "ssid nao pode ser vazio";
+        return "ssid não pode ser vazio";
     }
     if (ssid.size() > 32) {
         return "ssid excede 32 bytes";
@@ -22,4 +22,4 @@ std::optional<std::string> WifiCredentials::validate() const {
     return std::nullopt;
 }
 
-}  // namespace hidrovolt::domain
+}

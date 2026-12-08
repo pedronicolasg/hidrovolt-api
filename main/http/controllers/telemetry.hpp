@@ -10,4 +10,4 @@ namespace hidrovolt::http::controllers::telemetry {
 Result<Payload> latest(const AppState& state);
 Result<Payload> history(const AppState& state, httpd_req_t* request);
 
-}  // namespace hidrovolt::http::controllers::telemetry
+}

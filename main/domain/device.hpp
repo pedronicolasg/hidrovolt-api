@@ -30,4 +30,4 @@ struct SystemSnapshot {
     std::string firmware_version;
 };
 
-}  // namespace hidrovolt::domain
+}

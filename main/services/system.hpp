@@ -19,4 +19,4 @@ domain::DeviceIdentity device_identity(const std::string& hostname);
 
 void schedule_restart(uint32_t delay_ms);
 
-}  // namespace hidrovolt::services::system
+}

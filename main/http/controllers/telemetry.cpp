@@ -22,4 +22,4 @@ Result<Payload> history(const AppState& state, httpd_req_t* request) {
     return Payload::ok(views::history(state.telemetry.history(limit)));
 }
 
-}  // namespace hidrovolt::http::controllers::telemetry
+}

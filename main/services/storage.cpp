@@ -16,12 +16,12 @@ constexpr const char* kKeySsid = "wifi_ssid";
 constexpr const char* kKeyPassword = "wifi_pass";
 constexpr const char* kKeyHostname = "hostname";
 
-}  // namespace
+}
 
 esp_err_t SettingsRepository::open() {
     const esp_err_t err = nvs_open(config::kNvsNamespace, NVS_READWRITE, &handle_);
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "nao foi possivel abrir o namespace '%s': %s", config::kNvsNamespace,
+        ESP_LOGE(TAG, "não foi possível abrir o namespace '%s': %s", config::kNvsNamespace,
                  esp_err_to_name(err));
         return err;
     }
@@ -127,7 +127,7 @@ std::string SettingsRepository::hostname() {
         if (const auto valid = sanitize_hostname(*stored)) {
             return *valid;
         }
-        ESP_LOGW(TAG, "hostname gravado e invalido, usando o padrao");
+        ESP_LOGW(TAG, "hostname gravado é inválido, usando o padrão");
     }
     return config::kDefaultHostname;
 }
@@ -164,4 +164,4 @@ std::optional<std::string> sanitize_hostname(const std::string& raw) {
     return valid ? std::optional<std::string>(hostname) : std::nullopt;
 }
 
-}  // namespace hidrovolt::services
+}

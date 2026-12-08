@@ -17,4 +17,4 @@ std::optional<std::string> query_param(httpd_req_t* request, const char* key);
 std::size_t query_size(httpd_req_t* request, const char* key, std::size_t fallback,
                        std::size_t max);
 
-}  // namespace hidrovolt::http::request
+}

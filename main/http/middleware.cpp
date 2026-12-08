@@ -22,4 +22,4 @@ std::optional<ApiError> require_api_key(httpd_req_t* request) {
     return std::nullopt;
 }
 
-}  // namespace hidrovolt::http::middleware
+}

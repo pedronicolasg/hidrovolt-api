@@ -34,14 +34,14 @@ void sampler_task(void* param) {
         if (reading.has_value()) {
             context->store->record(*reading);
         } else {
-            ESP_LOGW(TAG, "amostra descartada: o sensor nao respondeu");
+            ESP_LOGW(TAG, "amostra descartada: o sensor não respondeu");
         }
 
         vTaskDelayUntil(&last_wake, interval_ticks);
     }
 }
 
-}  // namespace
+}
 
 TelemetryStore::TelemetryStore(std::size_t capacity)
     : buffer_(capacity == 0 ? 1 : capacity), capacity_(capacity == 0 ? 1 : capacity) {}
@@ -96,7 +96,7 @@ bool start_sampler(TelemetryStore& store, std::unique_ptr<domain::SensorPort> se
     const BaseType_t created = xTaskCreate(sampler_task, "telemetry", kSamplerStack, context.get(),
                                            tskIDLE_PRIORITY + 2, nullptr);
     if (created != pdPASS) {
-        ESP_LOGE(TAG, "nao foi possivel criar a task de amostragem");
+        ESP_LOGE(TAG, "não foi possível criar a task de amostragem");
         return false;
     }
 
@@ -104,4 +104,4 @@ bool start_sampler(TelemetryStore& store, std::unique_ptr<domain::SensorPort> se
     return true;
 }
 
-}  // namespace hidrovolt::services
+}

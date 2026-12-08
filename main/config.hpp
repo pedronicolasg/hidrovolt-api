@@ -23,4 +23,4 @@ inline constexpr std::size_t kTelemetryHistory = CONFIG_HV_TELEMETRY_HISTORY;
 
 inline constexpr const char* kChip = CONFIG_IDF_TARGET;
 
-}  // namespace hidrovolt::config
+}

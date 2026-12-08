@@ -10,4 +10,4 @@ Result<Payload> show();
 
 Result<Payload> reboot(httpd_req_t* request);
 
-}  // namespace hidrovolt::http::controllers::system
+}

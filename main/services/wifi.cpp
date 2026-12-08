@@ -35,7 +35,7 @@ std::string ip_to_string(const esp_netif_ip_info_t& info) {
     return buffer;
 }
 
-}  // namespace
+}
 
 void WifiService::event_handler(void* arg, esp_event_base_t base, int32_t id, void* data) {
     auto* self = static_cast<WifiService*>(arg);
@@ -56,7 +56,7 @@ void WifiService::event_handler(void* arg, esp_event_base_t base, int32_t id, vo
     }
 
     if (base == WIFI_EVENT && id == WIFI_EVENT_AP_STACONNECTED) {
-        ESP_LOGI(TAG, "um cliente entrou no AP de configuracao");
+        ESP_LOGI(TAG, "um cliente entrou no AP de configuração");
     }
 }
 
@@ -107,7 +107,7 @@ esp_err_t WifiService::init_stack() {
     sta_netif_ = esp_netif_create_default_wifi_sta();
     ap_netif_ = esp_netif_create_default_wifi_ap();
     if (sta_netif_ == nullptr || ap_netif_ == nullptr) {
-        ESP_LOGE(TAG, "nao foi possivel criar as interfaces de rede");
+        ESP_LOGE(TAG, "não foi possível criar as interfaces de rede");
         return ESP_FAIL;
     }
 
@@ -161,7 +161,7 @@ esp_err_t WifiService::connect_station(const domain::WifiCredentials& credential
     }
 
     if ((bits & kFailedBit) != 0) {
-        ESP_LOGW(TAG, "nao foi possivel conectar em '%s'", credentials.ssid.c_str());
+        ESP_LOGW(TAG, "não foi possível conectar em '%s'", credentials.ssid.c_str());
     } else {
         ESP_LOGW(TAG, "tempo esgotado conectando em '%s'", credentials.ssid.c_str());
     }
@@ -204,7 +204,7 @@ esp_err_t WifiService::start_access_point(const std::string& ap_suffix) {
         status_.connected = true;
     }
 
-    ESP_LOGW(TAG, "modo de configuracao: conecte-se a rede '%s' e acesse http://%s/", ssid.c_str(),
+    ESP_LOGW(TAG, "modo de configuração: conecte-se à rede '%s' e acesse http://%s/", ssid.c_str(),
              status().ip.c_str());
 
     return ESP_OK;
@@ -221,7 +221,7 @@ esp_err_t WifiService::start(const std::optional<domain::WifiCredentials>& crede
         if (connect_station(*credentials, hostname) == ESP_OK) {
             return ESP_OK;
         }
-        ESP_LOGW(TAG, "caindo para o modo de configuracao");
+        ESP_LOGW(TAG, "caindo para o modo de configuração");
     } else {
         ESP_LOGW(TAG, "sem credenciais provisionadas");
     }
@@ -234,4 +234,4 @@ domain::NetworkStatus WifiService::status() const {
     return status_;
 }
 
-}  // namespace hidrovolt::services
+}

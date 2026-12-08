@@ -38,4 +38,4 @@ private:
 
 std::optional<std::string> sanitize_hostname(const std::string& raw);
 
-}  // namespace hidrovolt::services
+}

@@ -24,7 +24,7 @@ Result<Payload> reboot(httpd_req_t* request) {
 
     services::system::schedule_restart(kRebootDelayMs);
 
-    return Payload::accepted(views::ack("reinicio agendado"));
+    return Payload::accepted(views::ack("reinício agendado"));
 }
 
-}  // namespace hidrovolt::http::controllers::system
+}

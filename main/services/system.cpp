@@ -25,21 +25,21 @@ void reboot_task(void* param) {
     const uint32_t delay_ms = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(param));
 
     vTaskDelay(pdMS_TO_TICKS(delay_ms));
-    ESP_LOGW(TAG, "reiniciando por solicitacao da API");
+    ESP_LOGW(TAG, "reiniciando por solicitação da API");
     esp_restart();
 }
 
 void read_mac(uint8_t mac[6]) {
     const esp_err_t err = esp_read_mac(mac, ESP_MAC_WIFI_STA);
     if (err != ESP_OK) {
-        ESP_LOGW(TAG, "nao foi possivel ler o MAC: %s", esp_err_to_name(err));
+        ESP_LOGW(TAG, "não foi possível ler o MAC: %s", esp_err_to_name(err));
         for (int i = 0; i < 6; ++i) {
             mac[i] = 0;
         }
     }
 }
 
-}  // namespace
+}
 
 uint64_t uptime_ms() {
     const int64_t micros = esp_timer_get_time();
@@ -126,8 +126,8 @@ void schedule_restart(uint32_t delay_ms) {
 
     if (xTaskCreate(reboot_task, "reboot", kRebootTaskStack, param, tskIDLE_PRIORITY + 1,
                     nullptr) != pdPASS) {
-        ESP_LOGE(TAG, "nao foi possivel agendar o reboot");
+        ESP_LOGE(TAG, "não foi possível agendar o reboot");
     }
 }
 
-}  // namespace hidrovolt::services::system
+}

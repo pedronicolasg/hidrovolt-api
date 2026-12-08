@@ -11,7 +11,7 @@ namespace {
 constexpr const char* TAG = "main";
 constexpr uint32_t kRebootDelayMs = 5000;
 
-}  // namespace
+}
 
 extern "C" void app_main(void) {
     const esp_err_t err = hidrovolt::app::run();
@@ -23,5 +23,5 @@ extern "C" void app_main(void) {
         esp_restart();
     }
 
-    ESP_LOGI(TAG, "boot concluido; a task principal encerra e o sistema segue nas demais");
+    ESP_LOGI(TAG, "boot concluído; a task principal encerra e o sistema segue nas demais");
 }
