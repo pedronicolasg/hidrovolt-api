@@ -1,60 +1,60 @@
 (() => {
   const SERIES = [
-    ["irradiance", 1100, "#e59b00", "irradiância (0–1100 W/m²)"],
-    ["panel_w", 110, "#0268ca", "potência do painel (0–110 W)"],
-    ["soc", 100, "#1a8a4a", "carga real da bateria (0–100%)"],
+    ["irradiance", 1100, "#8a5a00", "Irradiância (W/m²)"],
+    ["panel_w", 110, "#0269cb", "Potência do painel (W)"],
+    ["soc", 100, "#0b7a55", "Carga real da bateria (%)"],
   ];
+  const root = document.documentElement;
+  root.dataset.sim = "true";
 
-  const section = document.createElement("section");
-  section.id = "sim";
-  section.style.cssText =
-    "max-width:62rem;margin:1rem auto;padding:1rem;border:2px dashed #0268ca;" +
-    "border-radius:10px;background:#fff;font:14px system-ui;color:#1c294b";
-  section.innerHTML =
-    "<b>Simulação</b> · clima real NASA POWER, hardware emulado" +
-    '<div style="margin:.4rem 0">Aguardando o servidor…</div>' +
-    '<canvas width="960" height="180" style="width:100%"></canvas>' +
-    "<small>" +
-    SERIES.map(([, , color, label]) => `<span style="color:${color}">■</span> ${label}`).join(" ") +
-    "</small>";
-  document.querySelector("main").before(section);
+  const style = document.createElement("style");
+  style.textContent = `
+    #sim-slot .chart path { fill: none; }
+    #sim-slot .chart svg { height: 9rem; }
+    #sim-slot .legend { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; }
+    #sim-slot .legend span::before { content: ""; display: inline-block; width: 1rem; height: .25rem;
+      border-radius: 9px; background: currentColor; vertical-align: middle; margin-right: .4rem; }`;
+  document.head.append(style);
 
-  for (const pill of document.querySelectorAll(".pill")) {
-    if (pill.textContent === "telemetria real") pill.textContent = "emulado";
-  }
+  const slot = document.getElementById("sim-slot");
+  slot.innerHTML =
+    '<div class="head"><h2>Um dia na simulação</h2><p>Clima real do NASA POWER, hardware emulado</p></div>' +
+    '<div class="chart"><p id="sim-status">Aguardando o servidor…</p>' +
+    '<svg viewBox="0 0 287 100" preserveAspectRatio="none" role="img" aria-label="Irradiância, potência e carga ao longo do tempo simulado">' +
+    SERIES.map(([, , color]) => `<path class="stroke" stroke="${color}"/>`).join("") +
+    '</svg><p class="legend">' +
+    SERIES.map(([, , color, label]) => `<span style="color:${color}">${label}</span>`).join("") +
+    "</p></div>";
+  slot.hidden = false;
+  document.getElementById("source").textContent = "Emulado";
 
-  const status = section.querySelector("div");
-  const canvas = section.querySelector("canvas");
-  const context = canvas.getContext("2d");
-  const format = (value, digits = 0) => value.toFixed(digits).replace(".", ",");
+  const status = document.getElementById("sim-status");
+  const paths = slot.querySelectorAll("path");
+  const number = (value, digits = 0) =>
+    new Intl.NumberFormat("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 
   async function refresh() {
-    let data;
     try {
-      data = await (await fetch("/api/sim")).json();
-    } catch {
-      status.textContent = "Aguardando o servidor (pode levar cerca de 1 minuto para acordar)…";
-      return;
-    }
+      const data = await (await fetch("/api/sim")).json();
+      const [hour, minute] = data.time.split(" ")[1].split(":").map(Number);
+      const dayFraction = Math.min(1, Math.max(0, (hour + minute / 60 - 6) / 12));
+      root.style.setProperty("--sun-x", dayFraction.toFixed(3));
+      root.style.setProperty("--level", Math.min(1, data.irradiance / 950).toFixed(3));
 
-    status.textContent =
-      `${data.time} · sol ${format(data.irradiance)} W/m² · ar ${format(data.temperature, 1)} °C` +
-      ` · painel ${format(data.panel_w, 1)} W (disponível ${format(data.available_w, 1)} W)` +
-      ` · bateria real ${format(data.soc)}% · bomba ${data.pump_on ? "ligada" : "desligada"}`;
+      status.textContent =
+        `${data.time}: sol a ${number(data.irradiance)} W/m², ar a ${number(data.temperature, 1)} °C, ` +
+        `painel entregando ${number(data.panel_w, 1)} de ${number(data.available_w, 1)} W disponíveis, ` +
+        `bateria real em ${number(data.soc)}% e bomba ${data.pump_on ? "ligada" : "desligada"}.`;
 
-    context.clearRect(0, 0, canvas.width, canvas.height);
-    for (const [key, max, color] of SERIES) {
-      context.beginPath();
-      context.strokeStyle = color;
-      context.lineWidth = 2;
-      data.curve.forEach((point, i) => {
-        const y = canvas.height - 2 - (point[key] / max) * (canvas.height - 4);
-        context.lineTo((i * canvas.width) / 287, y);
+      SERIES.forEach(([key, max], i) => {
+        const points = data.curve.map((point, i) => `${(i * 287) / (data.curve.length - 1 || 1)} ${98 - (point[key] / max) * 96}`);
+        paths[i].setAttribute("d", points.length > 1 ? "M" + points.join("L") : "");
       });
-      context.stroke();
+    } catch {
+      status.textContent = "Aguardando o servidor. Ele pode levar cerca de 1 minuto para acordar…";
     }
+    setTimeout(refresh, 2000);
   }
 
   refresh();
-  setInterval(refresh, 2000);
 })();

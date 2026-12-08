@@ -1,987 +1,458 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#02427f" />
-    <meta name="description" content="Monitor do sistema fotovoltaico Hidrovolt." />
-
-    <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Hidrovolt" />
-    <link rel="apple-touch-icon" href="/icon-192.png" />
-    <link rel="icon" href="/icon-192.png" />
-
-    <title>Hidrovolt — Painel Solar</title>
-    <style>
-      :root {
-        color-scheme: light;
-
-        --navy: #1c294b;
-        --blue-900: #02427f;
-        --blue-700: #014f99;
-        --blue-500: #0268ca;
-        --yellow: #ffbe00;
-        --white: #ffffff;
-
-        --ground: #f4f7fb;
-        --surface: #ffffff;
-        --surface-2: #eef3fa;
-        --line: #d8e3f0;
-        --line-soft: #e8eef7;
-        --track: #e6edf6;
-
-        --ink: #1c294b;
-        --ink-soft: #3a4870;
-        --muted: #566286;
-
-        --blue-soft: #e4f0fb;
-
-        --crit: #b3261e;
-        --crit-soft: #fbe7e5;
-
-        --st-ok: var(--blue-500);
-        --st-warn: var(--yellow);
-        --st-crit: var(--crit);
-
-        --shadow: 0 1px 2px rgba(28, 41, 75, 0.06), 0 6px 18px rgba(28, 41, 75, 0.06);
-        --radius: 14px;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        background: var(--ground);
-        color: var(--ink);
-        font:
-          16px/1.5 system-ui,
-          -apple-system,
-          "Segoe UI",
-          sans-serif;
-        -webkit-font-smoothing: antialiased;
-      }
-
-      .inner {
-        max-width: 64rem;
-        margin-inline: auto;
-        padding-inline: 1rem;
-      }
-
-      .topbar {
-        background: linear-gradient(135deg, var(--blue-900), var(--blue-700));
-        color: var(--white);
-        padding-top: env(safe-area-inset-top);
-      }
-
-      .topbar .inner {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding-block: 0.9rem;
-      }
-
-      .topbar h1 {
-        font-size: 1.15rem;
-        font-weight: 650;
-        letter-spacing: -0.02em;
-        margin: 0;
-        margin-right: auto;
-      }
-
-      .badge {
-        background: var(--yellow);
-        color: var(--navy);
-        font-size: 0.64rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        padding: 0.2rem 0.45rem;
-        border-radius: 5px;
-      }
-
-      .install {
-        display: none;
-        background: var(--yellow);
-        color: var(--navy);
-        border: none;
-        border-radius: 999px;
-        font: inherit;
-        font-size: 0.74rem;
-        font-weight: 700;
-        padding: 0.3rem 0.8rem;
-        cursor: pointer;
-      }
-
-      .install.on {
-        display: inline-block;
-      }
-
-      .install:focus-visible {
-        outline: 2px solid var(--white);
-        outline-offset: 2px;
-      }
-
-      .pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.35rem;
-        font-size: 0.72rem;
-        font-weight: 650;
-        padding: 0.24rem 0.6rem;
-        border-radius: 999px;
-        white-space: nowrap;
-      }
-
-      .pill::before {
-        content: "";
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
-        background: currentColor;
-      }
-
-      .ok {
-        color: var(--blue-700);
-        background: var(--blue-soft);
-      }
-      .warn {
-        color: var(--navy);
-        background: var(--yellow);
-      }
-      .crit {
-        color: var(--white);
-        background: var(--crit);
-      }
-      .idle {
-        color: var(--muted);
-        background: var(--surface-2);
-      }
-
-      .pill.live::before {
-        animation: pulse 2s ease-in-out infinite;
-      }
-
-      @keyframes pulse {
-        50% {
-          opacity: 0.2;
-        }
-      }
-
-      main {
-        padding-block: 0.9rem 2rem;
-        padding-bottom: calc(2rem + env(safe-area-inset-bottom));
-      }
-
-      .stack {
-        display: grid;
-        gap: 0.85rem;
-      }
-
-      .pair {
-        display: grid;
-        gap: 0.85rem;
-      }
-
-      .card {
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow);
-        overflow: hidden;
-      }
-
-      .c-head {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.7rem 1rem;
-        border-bottom: 1px solid var(--line-soft);
-      }
-
-      .c-head h2 {
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
-        margin: 0;
-        color: var(--blue-900);
-        margin-right: auto;
-      }
-
-      .c-body {
-        padding: 1rem;
-      }
-
-      .banner {
-        display: none;
-        gap: 0.6rem;
-        padding: 0.8rem 1rem;
-        border-radius: var(--radius);
-        background: var(--crit-soft);
-        color: var(--crit);
-        border-left: 4px solid var(--crit);
-        font-size: 0.86rem;
-        font-weight: 550;
-        margin-bottom: 0.85rem;
-      }
-
-      .banner.on {
-        display: flex;
-      }
-
-      .banner.aviso {
-        background: #fff6e0;
-        color: #6f4e00;
-        border-left-color: var(--yellow);
-      }
-
-      .hero .c-body {
-        display: grid;
-        justify-items: center;
-        gap: 0.9rem;
-        padding-block: 1.4rem 1.2rem;
-      }
-
-      .gauge {
-        position: relative;
-        width: min(15rem, 62vw);
-        aspect-ratio: 1;
-      }
-
-      .gauge svg {
-        display: block;
-        width: 100%;
-        height: 100%;
-        transform: rotate(-90deg);
-      }
-
-      .gauge .arc {
-        transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.4s;
-      }
-
-      .gauge .mid {
-        position: absolute;
-        inset: 0;
-        display: grid;
-        place-content: center;
-        text-align: center;
-        gap: 0.1rem;
-      }
-
-      .gauge .pct {
-        font-size: clamp(2.7rem, 15vw, 3.6rem);
-        font-weight: 700;
-        letter-spacing: -0.04em;
-        line-height: 1;
-        font-variant-numeric: tabular-nums;
-        color: var(--navy);
-      }
-
-      .gauge .volt {
-        font-size: 1.05rem;
-        font-weight: 650;
-        color: var(--blue-700);
-        font-variant-numeric: tabular-nums;
-      }
-
-      .gauge .cap {
-        font-size: 0.68rem;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
-      }
-
-      .hero-facts {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        width: 100%;
-        gap: 0.5rem;
-        border-top: 1px solid var(--line-soft);
-        padding-top: 0.9rem;
-      }
-
-      .fact {
-        text-align: center;
-      }
-
-      .fact b {
-        display: block;
-        font-size: 1.05rem;
-        font-weight: 650;
-        font-variant-numeric: tabular-nums;
-        color: var(--navy);
-        letter-spacing: -0.02em;
-      }
-
-      .fact span {
-        display: block;
-        font-size: 0.66rem;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
-        color: var(--muted);
-        margin-top: 0.15rem;
-      }
-
-      .flow-svg {
-        display: block;
-        width: 100%;
-        max-width: 26rem;
-        height: auto;
-        margin-inline: auto;
-      }
-
-      .seg {
-        stroke-width: 3;
-        stroke-linecap: round;
-        fill: none;
-      }
-
-      .seg.off {
-        stroke: var(--track);
-      }
-
-      .seg.on {
-        stroke-dasharray: 5 9;
-        animation: flow 0.9s linear infinite;
-      }
-
-      @keyframes flow {
-        to {
-          stroke-dashoffset: -14;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
-        .seg.on {
-          animation: none;
-          stroke-dasharray: none;
-        }
-        .pill.live::before {
-          animation: none;
-        }
-        .gauge .arc {
-          transition: none;
-        }
-      }
-
-      .node-box {
-        fill: var(--surface);
-        stroke: var(--line);
-        stroke-width: 1.5;
-      }
-
-      .node-box.active {
-        stroke: var(--blue-500);
-      }
-
-      .node-label {
-        font: 600 8.5px system-ui, sans-serif;
-        fill: var(--muted);
-        text-anchor: middle;
-        letter-spacing: 0.04em;
-      }
-
-      .node-val {
-        font: 700 10px system-ui, sans-serif;
-        fill: var(--navy);
-        text-anchor: middle;
-        font-variant-numeric: tabular-nums;
-      }
-
-      .kv {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        gap: 0.5rem 1rem;
-        font-size: 0.87rem;
-        margin: 0;
-      }
-
-      .kv dt {
-        color: var(--muted);
-      }
-
-      .kv dd {
-        margin: 0;
-        font-variant-numeric: tabular-nums;
-        font-weight: 650;
-        text-align: right;
-        color: var(--navy);
-      }
-
-      .bar {
-        height: 7px;
-        border-radius: 4px;
-        background: var(--track);
-        overflow: hidden;
-        margin-top: 0.7rem;
-      }
-
-      .bar i {
-        display: block;
-        height: 100%;
-        border-radius: 4px;
-        background: var(--yellow);
-        transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-
-      .comp {
-        display: flex;
-        align-items: center;
-        gap: 0.6rem;
-        padding: 0.55rem 0;
-        border-bottom: 1px solid var(--line-soft);
-      }
-
-      .comp:last-child {
-        border-bottom: none;
-      }
-
-      .comp .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        flex: 0 0 auto;
-      }
-
-      .comp .n {
-        font-size: 0.85rem;
-        font-weight: 600;
-        color: var(--navy);
-      }
-
-      .comp .s {
-        font-size: 0.72rem;
-        color: var(--muted);
-        display: block;
-        margin-top: 0.1rem;
-      }
-
-      .comp .grow {
-        min-width: 0;
-        flex: 1 1 auto;
-      }
-
-      .comp .gpio {
-        font:
-          700 0.68rem/1 ui-monospace,
-          Consolas,
-          monospace;
-        color: var(--blue-700);
-        background: var(--blue-soft);
-        padding: 0.25rem 0.4rem;
-        border-radius: 4px;
-        flex: 0 0 auto;
-      }
-
-      details {
-        margin-top: 0.85rem;
-        background: var(--surface);
-        border: 1px solid var(--line);
-        border-radius: var(--radius);
-        overflow: hidden;
-      }
-
-      summary {
-        padding: 0.8rem 1rem;
-        font-size: 0.74rem;
-        font-weight: 700;
-        letter-spacing: 0.09em;
-        text-transform: uppercase;
-        color: var(--blue-900);
-        cursor: pointer;
-      }
-
-      summary:focus-visible {
-        outline: 2px solid var(--blue-500);
-        outline-offset: -2px;
-      }
-
-      .api {
-        display: grid;
-        gap: 0.35rem;
-        padding: 0 1rem 1rem;
-      }
-
-      .api div {
-        display: flex;
-        gap: 0.55rem;
-        align-items: baseline;
-      }
-
-      .verb {
-        font:
-          700 0.65rem/1.5 ui-monospace,
-          Consolas,
-          monospace;
-        padding: 0.05rem 0.35rem;
-        border-radius: 3px;
-        flex: 0 0 2.8rem;
-        text-align: center;
-        color: var(--white);
-        background: var(--blue-500);
-      }
-
-      .verb.w {
-        background: var(--blue-900);
-      }
-
-      .api code {
-        font:
-          0.74rem/1.5 ui-monospace,
-          Consolas,
-          monospace;
-        color: var(--ink-soft);
-      }
-
-      footer {
-        background: var(--navy);
-        color: #b9c3dc;
-        font-size: 0.74rem;
-        padding-bottom: env(safe-area-inset-bottom);
-      }
-
-      footer .inner {
-        display: grid;
-        gap: 0.3rem;
-        padding-block: 1rem 1.2rem;
-      }
-
-      footer b {
-        color: var(--white);
-        font-weight: 600;
-      }
-
-      @media (min-width: 40rem) {
-        .pair {
-          grid-template-columns: 1fr 1fr;
-        }
-      }
-
-      @media (min-width: 62rem) {
-        .stack {
-          grid-template-columns: 20rem 1fr;
-          align-items: start;
-        }
-        .pair {
-          grid-column: 1 / -1;
-        }
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="topbar">
-      <div class="inner">
-        <h1>Hidrovolt</h1>
-        <span class="badge">Solar</span>
-        <button class="install" id="install" type="button">Instalar</button>
-        <span class="pill idle" id="link">aguardando</span>
-      </div>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d294b">
+<meta name="apple-mobile-web-app-title" content="Hidrovolt">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Hidrovolt: energia solar da horta</title>
+<style>
+:root {
+  --navy: #1d294b; --deep: #01427f; --mid: #014f99; --bright: #0269cb;
+  --sun: #ffc233; --sun-ink: #8a5a00; --paper: #f2f7fd; --white: #fff;
+  --ink: #152344; --soft: #4a5a7d; --line: #d7e3f3; --ok: #0b7a55; --bad: #b3261e;
+  --level: 0; --sun-x: .5;
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, system-ui, sans-serif;
+  color: var(--ink); background: var(--paper);
+  -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: rgba(2, 105, 203, .15);
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; line-height: 1.5; }
+::selection { background: var(--sun); color: var(--navy); }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; border-radius: 4px; }
+h1, h2, p, dl, dd, ol, ul { margin: 0; }
+ol, ul { padding: 0; list-style: none; }
+h2 { font-size: 1.375rem; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+h2, .display { font-family: "Segoe UI Variable Display", "Segoe UI", -apple-system, system-ui, sans-serif; }
+.wrap { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+.skip { position: absolute; left: 1rem; top: -4rem; background: var(--white); color: var(--navy); padding: .6rem 1rem; border-radius: .5rem; z-index: 5; }
+.skip:focus { top: 1rem; }
+
+.sky { position: relative; overflow: hidden; background: var(--navy); color: var(--white); isolation: isolate; }
+.sky-art { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2; }
+.daylight { position: absolute; inset: 0; z-index: -1; opacity: calc(var(--level) * .55); transition: opacity 1.2s var(--ease);
+  background: radial-gradient(70% 90% at 75% 20%, #2f8fe8, transparent 70%); }
+header { display: flex; align-items: center; gap: .75rem; padding-top: calc(1rem + env(safe-area-inset-top)); }
+.brand { display: flex; align-items: center; gap: .6rem; font-size: 1.35rem; font-weight: 700; letter-spacing: -.02em; margin-right: auto; }
+.brand svg { width: 2.4rem; height: 2.2rem; fill: currentColor; }
+.btn { font: inherit; font-size: .875rem; font-weight: 600; color: var(--white); background: transparent; border: 1px solid rgba(255,255,255,.4);
+  border-radius: 99px; padding: .4rem .9rem; cursor: pointer; touch-action: manipulation; transition: background-color .2s, border-color .2s; }
+.btn:hover { background: rgba(255,255,255,.12); border-color: var(--white); }
+.btn[hidden] { display: none; }
+.link { display: inline-flex; align-items: center; gap: .45rem; font-size: .875rem; font-weight: 600; }
+.dot { width: .6rem; height: .6rem; border-radius: 50%; background: #8fa3c9; flex: none; }
+.link[data-state="ok"] .dot { background: #4ee3a3; }
+.link[data-state="bad"] .dot { background: #ff8a80; }
+
+.hero { display: grid; gap: 1rem; padding-block: 2.25rem 0; }
+.charge { align-self: center; }
+.charge h1 { font-size: 1.0625rem; font-weight: 600; color: #cfe4ff; }
+.percent { display: block; font-size: 6rem; font-weight: 700; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; margin-block: .25rem; }
+.percent small { font-size: 2.5rem; font-weight: 600; margin-left: .1em; letter-spacing: 0; }
+.sentence { font-size: 1.25rem; font-weight: 600; max-width: 24ch; text-wrap: balance; }
+.volts { color: #cfe4ff; font-variant-numeric: tabular-nums; margin-top: .25rem; }
+.field { position: relative; align-self: end; width: 100%; max-width: 34rem; margin-inline: auto; aspect-ratio: 630 / 580; }
+.field svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--white); }
+.sun { position: absolute; width: 17%; aspect-ratio: 1; border-radius: 50%; background: var(--sun);
+  left: calc(4% + var(--sun-x) * 75%); top: calc(55% - var(--level) * 66%);
+  opacity: min(1, var(--level) * 3);
+  transition: left 2s linear, top 1.2s var(--ease), opacity 1.2s var(--ease); }
+
+main { padding-block: 2.5rem; display: grid; gap: 3rem; }
+main > * { min-width: 0; }
+.notice { background: #fdecea; color: #7a1a14; border: 1px solid #f3b9b3; border-radius: .75rem; padding: .9rem 1.1rem; }
+.notice[hidden] { display: none; }
+
+.head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: 1.25rem; }
+.head p { color: var(--soft); }
+
+.chain { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: relative; }
+.chain li { display: grid; justify-items: center; text-align: center; gap: .15rem; position: relative; }
+.chain li + li::before { content: ""; position: absolute; top: 1.7rem; height: .4rem; left: calc(-50% + 2.1rem); right: calc(50% + 2.1rem);
+  border-radius: 99px; background: var(--line); }
+.flowing li + li::before { background: repeating-linear-gradient(90deg, var(--bright) 0 .7rem, #9cc9f5 .7rem 1.4rem); background-size: 1.4rem 100%; animation: flow .9s linear infinite; }
+@keyframes flow { to { background-position-x: 1.4rem; } }
+.node { width: 3.75rem; height: 3.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--white); border: 2px solid var(--line); color: var(--soft); transition: background-color .3s, border-color .3s, color .3s; }
+.node svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.flowing .node { background: var(--bright); border-color: var(--bright); color: var(--white); }
+.chain b { font-size: .9375rem; margin-top: .5rem; }
+.chain span.value { color: var(--soft); font-size: .875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1.5rem; border-top: 1px solid var(--line); margin-top: 2rem; padding-top: 1.5rem; }
+.facts dt { color: var(--soft); font-size: .875rem; }
+.facts dd { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+
+.charts { display: grid; gap: 1rem; }
+.chart { background: var(--white); border-radius: 1.25rem; padding: 1.25rem; box-shadow: 0 .75rem 2rem -1.25rem rgba(29, 41, 75, .35); min-width: 0; }
+.chart h3 { margin: 0; font-size: 1rem; display: flex; justify-content: space-between; gap: 1rem; }
+.chart h3 output { font-variant-numeric: tabular-nums; }
+.chart svg { display: block; width: 100%; height: 8rem; margin-block: .75rem .5rem; overflow: visible; }
+.chart path { vector-effect: non-scaling-stroke; }
+.chart .area { stroke: none; opacity: .16; }
+.chart .stroke { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.chart p { color: var(--soft); font-size: .8125rem; font-variant-numeric: tabular-nums; }
+.power { color: var(--sun-ink); } .tension { color: var(--bright); }
+
+.split { display: grid; gap: 3rem; }
+.split > * { min-width: 0; }
+.rows > li, .rows > div { display: flex; align-items: center; gap: .85rem; padding-block: .8rem; border-top: 1px solid var(--line); }
+.rows .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.rows b { display: block; font-weight: 600; }
+.rows small { display: block; color: var(--soft); font-size: .8125rem; }
+.rows .dot { background: var(--ok); }
+.rows [data-ready="false"] .dot { background: var(--bad); }
+.tag { font-size: .8125rem; font-weight: 600; color: var(--deep); background: #e1eefc; border-radius: 99px; padding: .15rem .65rem; white-space: nowrap; }
+.rows dt { color: var(--soft); flex: 1; }
+.rows dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
+
+details { border-top: 1px solid var(--line); padding-top: 1rem; }
+summary { cursor: pointer; font-weight: 600; width: fit-content; }
+summary:hover { color: var(--bright); }
+details ul { margin-top: .75rem; display: grid; gap: .35rem; columns: 1; }
+code { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; overflow-wrap: anywhere; }
+
+footer { background: var(--navy); color: #c3d0ea; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); font-size: .875rem; }
+footer p { max-width: 70ch; margin-bottom: .5rem; }
+
+@media (min-width: 48rem) {
+  .hero { grid-template-columns: 1fr 1.15fr; gap: 3rem; }
+  .charge { padding-bottom: 3rem; }
+  .charts { grid-template-columns: 1fr 1fr; }
+  .split { grid-template-columns: 1.15fr 1fr; }
+}
+@media (max-width: 30rem) {
+  .node { width: 3rem; height: 3rem; }
+  .node svg { width: 1.5rem; height: 1.5rem; }
+  .chain li + li::before { top: 1.35rem; left: calc(-50% + 1.6rem); right: calc(50% + 1.6rem); }
+  .chain b { font-size: .75rem; }
+  .chain span.value { font-size: .75rem; }
+}
+.still *, .still *::before { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Ir para o conteúdo</a>
+
+<div class="sky">
+  <svg class="sky-art" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path fill="#014f99" d="M0 0H520C820 60 1090 190 1200 330V600H260C150 590 60 560 0 520Z"/>
+    <path fill="#01427f" d="M640 40C860 110 1080 230 1170 350C1090 480 930 570 760 600H610C500 500 450 390 460 280C470 170 540 90 640 40Z"/>
+    <path fill="#0269cb" d="M1200 330C1130 490 960 590 760 600H1200Z"/>
+    <path fill="#0269cb" d="M0 520C90 575 190 600 330 600H0Z"/>
+  </svg>
+  <div class="daylight"></div>
+
+  <header class="wrap">
+    <span class="brand" translate="no">
+      <svg viewBox="200 230 630 580" aria-hidden="true"><use href="#mark"/></svg>
+      Hidrovolt
+    </span>
+    <button class="btn" id="install" type="button" hidden>Instalar app</button>
+    <span class="link" id="link" role="status"><span class="dot"></span><span id="link-text">Conectando…</span></span>
+  </header>
+
+  <div class="wrap hero">
+    <section class="charge">
+      <h1>Carga da bateria</h1>
+      <span class="percent display"><span id="soc">–</span><small>%</small></span>
+      <p class="sentence" id="sentence" aria-live="polite">Aguardando a primeira leitura…</p>
+      <p class="volts" id="volts"></p>
+    </section>
+    <div class="field" aria-hidden="true">
+      <div class="sun"></div>
+      <svg viewBox="200 230 630 580"><path id="mark" fill-rule="evenodd" d="M344 239C344 239 343 240 342 242C341 243 340 244 338 248C336 253 332 270 332 270C332 270 324 269 322 269C319 269 320 270 319 270C318 271 317 270 317 274C317 277 319 287 320 291C321 295 323 298 323 298C323 298 323 299 320 299C318 299 312 298 310 298C307 298 307 299 306 300C306 301 305 302 304 303C304 304 303 304 306 308C308 311 319 326 319 326C319 326 309 328 306 328C304 329 303 331 302 332C301 333 301 334 301 334C301 335 301 335 302 337C304 339 306 343 308 346C311 349 316 354 316 354C316 354 312 356 310 357C308 357 303 357 301 358C299 358 299 359 299 360C299 361 296 360 299 364C302 367 316 382 316 382C316 382 318 383 314 384C311 385 300 388 296 389C293 390 294 391 293 392C293 393 293 394 293 395C293 396 291 394 294 398C297 401 308 410 311 414C314 417 314 418 314 418C314 418 297 423 294 425C290 426 292 426 291 426C291 427 290 429 290 430C290 431 289 430 292 433C294 435 300 440 303 444C306 447 310 454 310 454C310 454 311 455 308 455C306 456 296 455 292 456C289 456 289 458 288 458C288 459 288 460 288 460C288 461 287 462 288 464C290 466 296 472 299 475C301 478 305 485 305 485C305 485 290 486 286 486C283 486 284 487 284 487C283 488 282 489 282 490C282 492 282 493 283 496C284 498 288 501 291 506C294 511 298 519 300 524C303 528 304 529 306 532C309 534 313 537 317 539C321 541 332 544 332 544C332 544 332 563 332 566C332 570 335 568 330 567C326 566 317 562 308 559C299 556 286 553 278 550C269 548 264 547 258 546C251 545 244 544 239 544C234 544 229 544 224 545C220 546 216 549 213 550C210 552 210 553 209 555C208 557 207 559 207 560C206 562 207 564 207 566C207 567 207 570 208 572C209 573 211 575 212 577C214 578 215 579 218 580C222 581 229 580 236 581C242 581 248 582 256 584C263 585 272 587 280 589C289 592 299 595 308 598C316 601 326 605 334 608C341 612 343 612 352 617C362 623 381 633 393 641C405 649 417 658 427 667C437 676 447 686 455 694C463 703 469 710 476 719C483 728 490 741 496 748C502 756 505 759 509 764C513 770 518 778 521 782C524 785 524 786 526 788C529 789 534 791 536 793C539 794 541 794 544 795C547 795 553 795 556 795C559 794 559 793 562 791C564 789 563 792 569 784C575 776 589 752 595 742C601 733 601 734 607 728C613 720 623 709 632 700C640 692 648 685 658 678C667 671 678 664 688 657C697 651 705 646 716 641C728 635 745 628 755 623C765 619 770 618 778 615C785 613 793 611 798 610C803 608 803 608 805 606C807 605 811 602 812 600C814 598 815 596 816 594C817 593 817 593 817 591C817 589 817 586 816 583C814 580 811 577 809 575C807 573 807 573 806 573C804 572 804 572 801 572C798 572 797 571 789 573C781 575 764 581 754 584C745 587 740 589 731 593C722 597 708 603 698 608C688 614 681 617 672 623C662 629 649 638 640 645C631 651 624 658 618 663C612 668 610 669 604 676C597 683 584 697 576 706C569 715 563 723 558 730C552 738 542 752 542 752C542 752 545 757 541 751C537 745 523 723 520 717C517 711 519 718 520 716C521 713 523 708 526 702C530 696 536 686 541 678C547 671 553 662 559 655C564 648 567 645 573 638C579 631 590 621 596 615C602 609 606 607 612 602C617 597 625 591 632 586C639 582 647 576 654 572C662 567 671 563 678 559C685 556 689 554 697 550C705 547 719 541 728 538C738 535 747 532 754 530C760 529 764 528 770 527C776 526 786 524 792 523C798 523 800 523 803 523C806 522 806 522 808 521C809 521 811 520 813 518C815 516 817 513 819 510C820 508 821 506 821 504C821 501 821 499 820 498C819 496 818 494 817 492C815 491 812 489 810 488C807 487 806 487 804 486C802 486 803 485 798 486C793 486 783 487 774 488C764 490 750 493 742 495C735 497 733 498 730 499C728 499 729 499 728 498C728 496 728 490 728 488C728 487 726 488 729 487C732 486 740 484 744 483C748 481 750 480 752 478C754 477 756 476 758 472C761 469 765 463 768 460C771 457 773 455 775 454C776 453 776 452 776 451C775 450 776 448 773 448C770 447 759 448 756 448C754 448 755 447 755 447C755 447 755 446 756 445C757 444 759 442 761 440C763 438 768 435 770 434C771 432 771 432 771 432C770 431 770 430 769 429C768 429 769 428 766 428C763 428 753 428 750 428C748 428 749 428 749 428C749 428 750 425 753 423C756 420 763 416 766 414C769 412 768 411 768 411C768 411 769 409 766 408C762 407 751 405 748 405C745 404 746 404 746 404C746 404 746 402 749 400C752 398 762 392 764 390C767 388 765 389 766 388C766 387 765 387 765 386C764 385 766 385 762 384C759 384 743 380 743 380C743 380 756 371 759 369C762 367 760 368 760 367C760 366 761 365 758 364C756 363 748 363 746 363C744 362 744 362 744 362C744 362 755 352 757 350C759 347 758 347 757 346C756 346 756 345 753 344C750 344 742 343 742 343C742 343 752 332 754 330C756 327 755 327 755 326C754 326 755 325 752 325C749 325 740 325 737 325C734 325 736 326 737 324C737 322 741 316 742 314C743 311 743 310 743 309C743 308 743 308 742 307C741 306 741 305 739 305C737 304 731 308 728 305C726 303 723 294 722 290C720 287 718 287 718 286C716 285 716 285 716 285C715 285 715 284 714 285C712 287 708 290 706 293C704 296 702 306 702 306C702 306 694 304 692 305C689 305 688 307 687 308C686 309 687 310 687 312C688 314 689 318 690 320C691 322 692 323 692 324C693 325 694 325 692 325C690 325 682 324 678 325C675 325 674 328 674 328C674 328 673 328 675 331C677 333 688 344 688 344C688 344 680 344 678 345C675 346 673 346 672 347C670 348 669 348 671 350C674 353 685 363 685 363C685 363 674 364 671 365C668 366 669 366 668 367C668 368 668 368 668 368C668 369 667 369 670 371C672 373 685 382 685 382C685 382 670 385 667 386C664 387 665 387 664 387C663 388 662 389 662 390C663 391 662 391 664 392C667 394 676 400 680 402C683 404 683 405 683 405C683 405 679 407 676 408C672 408 666 409 664 410C661 411 661 411 661 412C660 412 660 413 660 414C660 415 659 415 662 416C664 418 670 421 673 423C676 426 679 430 679 430C679 430 674 431 672 431C669 432 663 431 661 431C659 432 658 432 658 433C657 434 656 435 657 436C659 438 665 442 668 444C671 446 673 450 673 450C673 450 660 451 656 451C652 452 653 452 652 453C651 454 651 454 651 455C651 456 650 456 652 458C654 461 660 464 663 468C666 471 669 476 672 478C674 480 675 481 678 482C680 483 683 485 686 486C689 486 690 487 694 487C697 488 708 488 708 488C708 488 708 498 708 500C708 504 707 504 706 506C706 507 711 504 704 507C697 510 675 519 666 524C657 528 656 528 648 533C641 537 628 544 620 550C611 555 605 560 597 566C590 571 580 579 574 585C568 590 564 593 558 599C553 606 546 613 538 622C531 630 519 647 515 652C511 657 514 652 514 652C514 652 513 613 513 604C514 596 513 604 514 603C516 603 518 603 521 603C524 602 526 601 530 599C533 598 537 595 540 592C542 589 544 587 547 582C549 578 552 572 554 568C557 563 561 560 562 558C564 555 564 553 564 552C564 550 563 550 562 549C562 548 562 547 559 546C556 546 546 546 543 546C540 546 541 545 541 545C541 545 545 538 548 535C550 532 555 527 557 525C559 523 558 523 558 522C558 521 558 520 557 519C556 518 556 517 553 517C550 516 540 517 537 516C534 516 535 515 535 515C535 515 541 507 544 504C547 500 551 498 552 495C554 493 555 492 556 490C556 489 556 489 555 488C555 487 556 487 552 486C549 484 532 478 532 478C532 478 532 478 535 474C538 471 548 462 551 458C554 455 553 456 553 455C553 454 552 452 552 452C551 451 552 451 549 450C546 448 534 446 531 445C528 444 530 444 530 444C530 444 543 430 546 426C549 423 547 425 547 424C547 422 547 420 546 420C546 419 546 419 544 418C542 418 534 417 532 417C530 416 530 416 530 416C530 416 541 401 544 398C546 395 545 396 545 396C545 395 544 394 544 393C544 392 543 392 543 391C542 390 542 390 540 389C537 389 530 389 528 388C525 388 527 387 527 387C527 387 538 372 540 368C542 364 541 364 541 363C541 362 540 361 540 361C539 360 539 359 536 359C534 359 528 360 526 360C523 360 523 360 523 360C523 360 525 353 527 349C528 345 529 337 529 334C529 332 528 332 527 332C526 331 527 330 524 330C522 330 514 330 514 330C514 330 514 328 513 325C512 322 511 316 509 312C508 309 505 304 504 302C502 300 502 300 502 300C501 300 501 299 500 300C499 301 497 303 496 305C495 307 493 310 492 313C491 316 489 323 488 326C488 328 488 330 488 330C488 330 479 330 477 330C475 330 475 331 474 332C473 332 472 332 472 334C473 337 474 345 475 349C476 353 479 360 479 360C479 360 478 360 476 360C474 360 467 359 465 359C463 359 463 360 462 361C461 362 460 363 460 364C460 365 458 363 460 366C463 370 475 387 475 387C475 387 476 388 474 388C472 389 465 389 462 389C459 390 460 390 459 391C458 392 458 392 457 393C457 394 457 395 457 396C457 396 455 395 458 398C460 401 471 416 471 416C471 416 472 416 470 417C467 417 460 418 458 418C455 419 456 419 455 420C455 420 454 422 454 424C454 425 453 423 456 426C459 430 472 444 472 444C472 444 474 444 470 445C467 446 456 448 452 450C449 451 451 451 450 452C449 452 449 454 449 455C449 456 447 455 450 458C453 462 463 471 466 474C470 478 469 478 469 478C469 478 453 484 449 486C445 487 447 487 446 488C446 489 445 489 446 490C446 492 447 493 449 495C451 498 455 500 458 504C461 507 466 515 466 515C466 515 467 516 464 516C462 517 452 516 448 517C445 517 445 518 444 519C444 520 443 521 443 522C443 522 442 522 444 524C446 527 451 532 454 535C456 538 460 545 460 545C460 545 461 546 458 546C456 546 446 546 442 546C439 547 440 548 439 549C438 550 438 550 438 552C438 553 438 555 439 558C441 560 443 561 446 565C448 569 451 576 453 580C456 584 458 589 462 592C465 595 468 597 472 599C476 601 484 593 486 604C489 616 487 660 487 671C487 682 486 672 486 672C486 672 489 676 485 672C481 669 473 659 465 651C457 643 445 634 436 626C426 618 415 611 406 605C398 600 391 596 384 592C377 588 366 583 362 581C359 579 361 582 360 578C360 575 359 564 359 558C359 552 357 547 360 544C362 540 370 540 374 538C379 536 381 534 384 531C387 529 387 528 390 524C392 520 397 510 400 505C403 500 405 499 407 496C408 494 408 492 408 490C408 489 408 489 407 488C407 487 407 487 405 486C403 486 397 485 394 485C391 485 388 486 386 486C385 486 386 484 386 484C386 484 390 478 392 474C395 470 400 466 402 464C404 461 403 462 403 461C403 460 403 459 402 458C401 458 401 456 398 456C394 455 384 456 382 455C379 455 380 454 380 454C380 454 386 445 389 442C392 439 397 435 398 433C400 431 400 431 400 430C400 430 400 428 400 428C399 427 401 426 397 425C393 423 380 420 377 419C374 417 376 418 376 418C376 418 377 416 380 412C384 409 393 400 396 397C399 394 397 395 397 394C397 394 397 392 397 392C396 391 398 390 394 389C390 388 379 385 376 384C372 382 374 382 374 382C374 382 387 370 390 366C393 363 391 364 392 362C392 361 392 360 391 360C391 359 390 358 388 357C387 357 383 357 380 357C378 356 375 354 375 354C375 354 386 340 388 337C391 334 389 335 389 334C389 334 390 333 389 332C388 331 386 329 384 328C381 328 375 328 372 327C370 327 371 326 371 326C371 326 382 311 385 307C387 303 386 304 386 303C386 302 385 301 384 300C383 299 383 298 381 298C379 298 372 299 370 299C367 299 367 298 367 298C367 298 370 292 371 288C372 283 373 276 373 273C373 270 371 270 370 270C370 269 371 269 368 269C366 269 358 270 358 270C358 270 358 265 357 262C356 259 355 254 353 250C352 247 349 242 348 240C346 239 344 239 344 239ZM344 247C344 247 345 247 346 247C347 248 347 248 348 250C349 252 350 254 350 258C351 262 351 269 350 272C350 274 349 275 348 276C347 277 346 278 346 278C346 278 343 276 342 275C341 274 340 272 340 269C339 266 340 260 340 258C341 255 341 254 341 252C342 251 344 247 344 247ZM330 280C331 281 335 283 336 284C338 285 338 285 339 287C339 289 339 296 339 298C339 299 338 299 338 299C338 299 337 298 336 297C334 296 332 293 331 292C330 290 329 287 329 285C328 283 328 282 329 282C329 281 328 280 330 280ZM360 280C361 280 361 280 361 280C361 281 362 280 362 282C362 284 360 289 359 292C358 294 355 296 354 298C353 299 352 299 352 299C352 299 350 296 350 294C350 293 350 291 351 289C351 287 352 286 354 284C355 283 359 281 360 280ZM715 290C715 290 718 292 719 294C719 296 720 297 720 300C720 302 720 306 719 308C718 309 716 310 715 311C714 311 713 311 712 310C712 309 710 308 710 306C709 304 709 299 710 297C710 295 712 293 712 292C713 291 715 290 715 290ZM500 308C500 307 501 307 502 308C502 308 503 309 504 312C504 314 506 317 506 321C507 325 506 330 506 333C505 336 504 336 504 336C503 337 501 339 501 339C501 339 498 337 497 336C496 335 496 333 495 330C495 327 495 323 495 320C496 318 497 315 497 312C498 310 499 309 500 308ZM321 310C321 310 326 309 328 310C331 310 331 310 333 312C335 314 339 317 340 320C341 322 339 328 339 328C339 328 338 328 338 328C337 328 337 328 334 326C332 324 327 319 324 316C322 314 321 312 320 311C320 310 321 310 321 310ZM363 310C365 309 369 309 369 309C369 309 371 309 370 312C368 314 363 320 360 322C358 325 356 326 355 327C354 327 353 327 353 327C353 327 352 326 352 324C352 323 351 321 352 318C353 316 356 313 358 311C360 310 361 310 363 310ZM698 313C698 313 703 314 704 314C706 315 708 316 708 317C709 318 709 318 710 320C710 321 710 322 710 324C710 325 712 325 712 326C713 327 712 327 712 327C712 327 706 324 704 323C702 322 702 322 701 320C700 319 698 313 698 313ZM728 313C729 313 730 313 730 313C730 313 731 313 731 314C731 315 731 317 729 320C727 322 718 329 718 329C718 329 717 327 717 326C717 326 719 325 720 323C721 321 721 318 721 317C722 316 722 316 724 315C725 314 727 313 728 313ZM691 332C691 332 697 332 699 332C701 333 702 334 704 334C705 335 706 337 707 337C708 338 709 338 710 338C711 338 711 338 711 340C711 341 711 344 711 346C710 347 710 346 710 346C709 346 707 345 705 344C703 343 698 340 696 338C693 336 692 335 691 334C690 333 691 332 691 332ZM730 332C733 331 736 332 738 332C739 332 738 332 738 332C739 333 740 332 738 334C736 336 729 341 727 342C724 344 723 344 722 345C720 346 720 348 720 349C719 349 718 349 718 349C718 349 718 338 718 338C718 338 721 338 723 337C725 336 728 333 730 332ZM316 338C318 337 322 337 324 337C327 338 328 338 330 339C332 341 338 345 339 348C340 351 338 354 338 356C338 357 340 357 337 356C334 354 326 349 322 346C319 344 318 342 317 340C316 339 316 339 316 338C316 338 315 338 316 338ZM365 338C367 337 371 337 373 337C375 337 374 338 374 338C374 338 375 338 374 340C373 341 371 344 368 346C365 348 356 353 356 353C356 353 355 352 355 351C355 350 355 346 355 344C356 343 358 341 360 340C361 338 363 338 365 338ZM484 342C484 342 488 342 490 343C492 344 494 345 495 348C495 351 495 357 495 358C495 360 494 360 494 360C494 360 492 359 491 358C490 357 488 354 487 352C486 351 485 349 485 347C484 345 484 342 484 342ZM516 342C517 341 518 342 518 342C518 342 516 350 515 352C513 355 510 358 509 360C507 361 506 361 506 361C506 361 505 361 505 360C505 359 506 358 506 356C506 355 506 352 506 350C507 348 507 348 508 347C508 346 509 345 510 344C511 343 515 342 516 342ZM737 350C739 350 740 350 742 350C743 351 743 352 743 352C743 352 743 352 742 353C742 354 740 355 737 356C734 358 727 360 724 362C722 363 721 365 720 365C720 366 720 366 720 365C719 365 719 364 719 362C719 361 720 357 720 357C720 357 721 358 723 357C725 356 728 352 730 351C733 350 735 351 737 350ZM687 351C689 351 694 350 698 351C701 352 706 356 708 357C710 358 709 357 709 358C709 360 708 363 708 364C708 364 708 364 707 364C706 364 706 363 704 362C701 360 694 358 691 357C688 355 687 354 686 353C685 352 685 352 686 352C686 352 685 351 687 351ZM322 364C324 364 327 363 329 364C331 365 332 368 334 370C335 371 338 372 338 372C338 372 337 382 337 382C337 382 336 382 334 381C332 380 329 379 326 377C323 375 319 371 317 370C315 368 316 366 316 366C316 366 320 364 322 364ZM362 364C364 363 365 364 367 364C369 364 370 365 372 365C373 365 374 366 375 366C375 366 376 366 375 368C374 369 369 373 366 376C363 378 356 381 356 381C356 381 355 381 355 380C355 378 354 374 355 372C357 369 360 365 362 364ZM732 368C735 367 741 369 743 369C745 370 744 371 744 371C744 371 740 374 736 376C732 378 722 381 722 381C722 381 720 374 720 374C720 374 723 374 725 373C727 372 729 369 732 368ZM694 369C696 369 697 369 699 369C701 370 704 373 705 374C706 374 706 374 706 375C706 376 705 380 705 380C705 380 704 381 701 380C698 378 689 374 686 372C683 371 685 371 685 371C684 371 683 370 685 370C687 370 691 369 694 369ZM477 370C477 370 483 370 486 371C488 371 488 372 490 374C491 375 493 377 494 380C494 382 493 388 493 388C493 388 491 387 488 386C486 384 483 380 480 378C478 376 477 374 476 372C476 371 477 370 477 370ZM519 370C520 370 524 370 524 370C524 370 526 371 525 372C524 374 519 380 517 382C515 385 512 387 510 388C509 389 508 389 508 389C508 389 506 386 506 384C506 383 506 381 507 379C508 377 512 373 514 372C516 370 517 371 519 370ZM739 388C742 387 750 389 750 389C750 389 752 388 750 390C747 393 738 399 734 401C730 403 726 404 724 405C722 405 723 406 722 404C721 402 721 396 721 394C721 393 720 393 722 392C723 391 726 390 728 389C731 388 735 388 739 388ZM685 389C688 389 695 388 698 389C702 389 703 391 704 391C706 392 706 391 706 394C706 396 705 402 705 404C704 405 704 405 702 405C701 404 699 404 695 402C691 400 682 394 679 392C676 390 679 390 679 390C679 390 682 389 685 389ZM318 394C321 393 325 393 328 394C331 394 332 396 334 396C335 397 335 395 336 398C336 402 336 412 336 416C336 419 335 417 335 417C335 417 333 417 330 416C328 415 326 415 323 412C319 408 311 400 309 398C307 395 309 397 309 396C309 396 308 396 310 395C312 395 315 394 318 394ZM366 394C369 393 374 393 376 394C378 394 380 395 380 396C381 396 381 397 381 397C381 397 371 408 367 412C363 415 358 417 358 417C358 417 356 401 357 397C357 393 359 395 361 394C363 394 364 394 366 394ZM473 398C475 398 478 398 480 398C483 399 484 399 486 401C489 402 492 405 493 408C494 410 492 415 492 415C492 415 494 417 491 415C488 414 480 408 476 406C473 403 472 401 472 400C471 399 471 399 472 399C472 399 472 398 473 398ZM523 398C526 398 530 398 530 398C530 398 530 399 530 400C530 401 529 402 528 403C526 404 525 406 522 408C519 410 511 415 509 416C507 418 508 416 508 416C508 416 507 410 508 408C510 405 513 402 516 400C518 399 521 398 523 398ZM736 410C738 410 739 410 742 410C744 411 749 411 750 412C752 412 752 414 752 414C752 414 744 421 740 424C735 427 724 431 724 431C724 431 721 420 722 416C723 413 728 413 730 412C733 411 734 411 736 410ZM684 412C687 412 692 411 696 412C699 412 702 415 704 416C706 417 705 415 705 418C705 420 705 428 704 430C704 433 705 432 702 431C700 430 694 429 690 426C686 423 678 418 676 416C674 413 675 414 676 414C678 413 681 412 684 412ZM480 424C482 424 482 424 482 424C483 424 484 424 485 426C487 427 490 430 491 432C492 435 491 437 491 439C491 441 490 442 490 442C490 442 488 441 486 440C484 439 480 437 478 435C476 433 473 430 471 429C470 428 471 428 471 428C471 427 470 427 472 426C474 426 478 425 480 424ZM518 424C521 424 527 425 529 426C531 427 531 428 531 428C531 428 527 433 524 435C520 437 514 441 512 442C510 443 510 442 510 442C510 442 509 441 509 439C509 437 508 434 508 432C509 431 511 431 513 430C514 430 514 428 515 427C516 426 516 425 518 424ZM317 428C320 428 323 428 326 428C328 429 329 429 330 430C331 431 333 431 334 434C335 437 335 443 334 447C334 451 332 456 332 456C332 456 331 456 329 455C327 454 325 453 321 450C317 446 309 436 307 433C304 430 306 432 307 431C309 430 314 428 317 428ZM366 428C368 428 370 428 373 428C376 428 380 430 382 430C383 431 384 432 384 432C384 432 374 445 370 449C367 452 363 454 361 455C359 456 358 456 358 456C358 456 357 458 357 454C357 451 357 438 357 434C358 429 360 431 361 430C362 429 364 428 366 428ZM739 435C743 434 750 435 752 435C754 435 753 436 753 436C753 436 742 448 738 451C735 455 732 456 730 458C728 459 726 459 726 459C726 459 725 454 725 452C725 449 724 448 725 446C726 444 730 440 732 438C734 436 736 436 739 435ZM685 436C688 437 690 437 692 437C694 438 694 438 696 439C698 441 702 444 704 446C705 449 705 454 706 456C706 459 705 461 705 461C705 461 702 461 700 459C698 458 695 457 691 454C687 451 678 442 675 439C673 436 674 438 676 437C678 437 683 436 685 436ZM471 454C474 454 479 454 482 454C484 455 487 455 488 457C489 459 488 464 488 468C488 471 486 477 486 477C486 477 483 476 479 473C475 470 467 461 464 458C462 455 464 457 465 456C466 456 468 455 471 454ZM519 454C522 454 527 454 530 454C533 455 535 455 536 456C537 457 537 458 537 458C537 458 526 469 522 473C519 476 514 478 514 478C514 478 513 480 513 476C512 473 511 462 511 459C512 456 513 457 514 456C516 455 517 455 519 454ZM755 454C758 454 760 454 760 454C760 454 762 454 760 456C759 458 754 465 751 468C749 471 749 471 746 473C743 475 736 478 734 479C731 480 728 479 728 479C728 479 727 474 727 472C728 470 728 470 730 467C733 465 739 461 743 458C747 456 752 455 755 454ZM667 458C667 458 675 457 678 458C682 459 685 461 688 462C692 464 695 466 698 468C700 470 701 472 702 473C704 474 705 473 706 474C706 475 707 478 707 480C706 481 707 480 705 481C703 481 700 481 696 481C692 480 687 478 684 477C680 475 680 474 677 471C674 468 668 461 667 459C665 457 667 458 667 458ZM309 465C311 465 315 465 317 465C319 465 321 466 322 466C324 467 324 467 326 468C327 470 329 471 330 474C332 476 333 478 334 482C335 485 335 491 335 494C335 498 335 502 335 502C335 502 333 502 330 500C328 497 323 493 319 488C315 482 307 470 305 466C303 463 305 466 306 465C306 465 307 465 309 465ZM373 465C375 465 379 465 381 465C383 465 384 465 384 465C385 466 387 463 385 467C383 471 374 484 370 489C366 494 363 497 362 498C360 500 360 499 360 499C360 499 359 498 359 494C358 491 358 482 358 480C358 477 357 479 358 477C359 475 362 471 364 469C365 467 367 467 368 466C370 465 371 465 373 465ZM472 489C475 489 478 489 480 489C481 489 483 490 484 490C485 491 486 489 487 492C487 496 486 510 486 514C486 518 486 516 486 516C486 516 484 516 482 515C481 514 479 513 476 510C472 506 464 497 462 494C460 490 461 492 463 492C465 491 470 489 472 489ZM522 489C524 489 527 489 528 489C530 489 531 489 533 490C535 490 538 491 539 492C540 493 542 491 540 494C537 496 530 506 526 510C522 514 514 517 514 517C514 517 513 519 513 515C513 511 513 498 513 494C514 490 515 492 516 491C518 490 520 489 522 489ZM297 495C297 495 302 495 304 496C307 497 310 498 312 499C315 500 316 501 318 503C321 506 326 510 328 513C330 516 332 518 332 521C333 524 332 532 332 532C332 532 330 532 328 532C326 532 325 531 322 530C320 529 317 529 313 524C309 518 300 502 297 497C294 492 297 495 297 495ZM391 495C393 495 393 495 393 495C393 495 395 493 394 496C392 500 385 512 382 517C379 522 379 522 377 524C375 526 371 528 368 530C366 531 363 532 362 532C361 533 360 532 360 532C360 531 359 532 359 530C359 528 359 521 359 518C360 515 361 514 363 512C365 510 368 506 370 504C373 502 376 500 378 499C380 498 380 498 382 497C384 496 389 495 391 495ZM464 526C466 526 470 526 472 526C474 526 475 526 478 527C480 528 484 532 485 534C487 535 486 532 486 536C486 541 486 554 486 558C486 562 486 559 486 559C486 559 480 555 476 550C472 545 463 532 461 528C459 524 461 527 462 526C462 526 462 526 464 526ZM528 526C530 526 535 526 536 526C538 526 539 526 540 526C541 527 543 524 541 528C538 532 530 545 526 550C522 555 518 558 516 560C514 562 514 561 514 561C514 561 513 563 513 560C513 556 512 544 513 539C514 534 517 532 519 530C521 528 522 528 524 527C525 526 526 526 528 526ZM453 556C453 556 459 556 462 557C464 558 466 559 468 560C471 562 473 563 476 565C478 567 481 570 483 572C485 575 486 575 486 578C487 581 486 592 486 592C486 592 483 593 481 592C479 592 479 592 476 590C474 589 472 589 468 584C464 578 455 562 452 558C450 553 453 556 453 556ZM546 556C548 556 548 556 548 556C548 556 552 553 549 558C547 562 538 578 534 584C530 589 528 589 525 590C522 592 518 593 516 593C514 594 514 593 514 593C514 593 513 585 513 582C514 579 516 576 519 572C522 569 529 563 532 560C536 558 538 558 540 557C542 556 545 556 546 556ZM221 626C219 626 219 626 218 627C216 629 214 632 212 634C211 635 211 637 211 638C211 640 210 642 211 644C211 647 212 651 214 654C216 657 219 659 222 661C224 663 224 664 230 665C235 667 243 667 253 670C263 673 279 679 288 683C298 687 301 688 310 692C318 697 332 704 342 709C352 715 362 722 370 727C377 732 379 734 386 740C392 745 402 754 408 760C415 766 418 772 424 777C429 782 436 787 440 789C444 791 443 790 445 791C447 791 450 791 452 791C455 790 457 788 459 787C461 786 463 784 464 782C465 780 466 779 466 777C466 775 466 771 465 768C464 766 465 767 462 764C459 760 452 753 448 748C444 743 441 740 436 735C430 730 422 722 416 717C411 712 409 711 402 706C395 700 386 693 376 686C365 680 349 671 340 666C331 661 330 661 322 657C314 653 304 649 292 644C280 640 262 634 251 631C240 628 234 627 229 626C224 625 223 626 221 626ZM804 664C802 664 803 663 793 667C783 672 758 685 746 692C733 699 726 704 718 709C710 715 705 719 698 724C691 730 684 736 676 743C669 750 656 763 652 768C647 774 650 773 649 775C649 777 649 777 649 778C650 780 650 782 652 784C653 785 656 787 658 789C661 790 662 790 664 791C666 791 669 791 671 791C673 791 673 791 675 790C677 789 676 790 681 786C686 782 691 775 702 766C714 758 738 741 750 732C763 724 766 722 776 718C784 713 798 707 804 704C811 701 810 701 812 699C814 697 817 695 818 693C820 691 820 690 821 688C821 687 822 687 822 686C822 684 822 682 822 680C821 677 820 674 819 672C817 669 816 668 814 667C813 666 811 665 810 664C808 664 807 663 804 664ZM223 713C221 714 220 714 218 715C217 717 214 718 212 720C211 723 209 727 208 729C207 731 207 733 207 735C207 737 207 738 208 740C210 742 210 745 215 748C220 751 230 754 240 758C251 762 265 768 276 774C288 779 302 788 308 791C315 794 312 792 314 793C317 793 323 793 326 793C329 793 331 792 333 791C335 790 337 789 338 787C339 785 340 783 341 781C341 779 342 779 341 777C341 775 340 772 338 770C336 768 338 768 331 763C324 759 312 751 298 744C286 737 263 727 253 722C243 717 241 716 236 715C232 713 231 714 228 713C226 713 225 713 223 713Z"/></svg>
     </div>
+  </div>
+</div>
 
-    <main class="inner">
-      <div class="banner" id="banner"></div>
-      <div class="banner aviso" id="aviso"></div>
+<main class="wrap" id="content">
+  <p class="notice" id="notice" role="alert" hidden></p>
+  <section id="sim-slot" hidden></section>
 
-      <div class="stack">
-        <section class="card hero">
-          <div class="c-head">
-            <h2>Banco de baterias</h2>
-            <span class="pill idle" id="batt-pill">—</span>
-          </div>
-          <div class="c-body">
-            <div class="gauge">
-              <svg viewBox="0 0 120 120" aria-hidden="true">
-                <circle cx="60" cy="60" r="52" fill="none" stroke="#e6edf6" stroke-width="11" />
-                <circle
-                  id="arc"
-                  class="arc"
-                  cx="60"
-                  cy="60"
-                  r="52"
-                  fill="none"
-                  stroke="#0268ca"
-                  stroke-width="11"
-                  stroke-linecap="round"
-                  stroke-dasharray="326.7"
-                  stroke-dashoffset="326.7"
-                />
-              </svg>
-              <div class="mid">
-                <span class="pct" id="soc">—</span>
-                <span class="volt" id="volt">— V</span>
-                <span class="cap">carga estimada</span>
-              </div>
-            </div>
+  <section aria-labelledby="flow-title">
+    <div class="head"><h2 id="flow-title">Caminho da energia</h2><p id="flow-status">Sem leitura</p></div>
+    <ol class="chain" id="chain">
+      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14l2 12H3zM12 4v12M4 10h16M12 16v4M8 20h8"/></svg></span><b>Painel</b><span class="value" id="n-panel">–</span></li>
+      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></span><b>Sensor</b><span class="value" id="n-sensor">–</span></li>
+      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5v10h6v-5h5M4 17h2M18 7h2"/></svg></span><b translate="no">Buck</b><span class="value" id="n-buck">–</span></li>
+      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13h6l-1 8 9-11h-6z"/></svg></span><b>Carregador</b><span class="value" id="n-charger">–</span></li>
+      <li><span class="node"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v11H3zM7 8V5M17 8V5M6 13h4M14 13h4M16 11v4"/></svg></span><b>Bateria</b><span class="value" id="n-batt">–</span></li>
+    </ol>
+    <dl class="facts">
+      <div><dt>Corrente do painel</dt><dd id="f-current">–</dd></div>
+      <div><dt>Potência entregue</dt><dd id="f-power">–</dd></div>
+      <div><dt>Estágio de carga</dt><dd id="f-stage">–</dd></div>
+      <div><dt>Autonomia</dt><dd id="f-autonomy">–</dd></div>
+    </dl>
+  </section>
 
-            <div class="hero-facts">
-              <div class="fact"><b id="f-cur">—</b><span>corrente</span></div>
-              <div class="fact"><b id="f-pow">—</b><span>potência</span></div>
-              <div class="fact"><b id="f-aut">—</b><span>autonomia</span></div>
-            </div>
-          </div>
-        </section>
+  <section aria-labelledby="history-title">
+    <div class="head"><h2 id="history-title">Últimas leituras</h2><p id="history-count">Sem histórico ainda</p></div>
+    <div class="charts">
+      <article class="chart power">
+        <h3>Potência <output id="power-now">–</output></h3>
+        <svg id="power-chart" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Gráfico da potência"><path class="area" fill="currentColor"/><path class="stroke" stroke="currentColor"/></svg>
+        <p id="power-range"></p>
+      </article>
+      <article class="chart tension">
+        <h3>Tensão da bateria <output id="volt-now">–</output></h3>
+        <svg id="volt-chart" viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Gráfico da tensão"><path class="area" fill="currentColor"/><path class="stroke" stroke="currentColor"/></svg>
+        <p id="volt-range"></p>
+      </article>
+    </div>
+  </section>
 
-        <section class="card">
-          <div class="c-head">
-            <h2>Fluxo de energia</h2>
-            <span class="pill idle" id="flow-pill">—</span>
-          </div>
-          <div class="c-body">
-            <svg class="flow-svg" viewBox="0 0 380 112" role="img" id="flow"
-                 aria-label="Cadeia: painel solar, sensor de corrente, buck, carregador e bateria">
-              <line id="s1" class="seg off" x1="46" y1="46" x2="78" y2="46" />
-              <line id="s2" class="seg off" x1="118" y1="46" x2="150" y2="46" />
-              <line id="s3" class="seg off" x1="190" y1="46" x2="222" y2="46" />
-              <line id="s4" class="seg off" x1="262" y1="46" x2="294" y2="46" />
+  <div class="split">
+    <section aria-labelledby="hw-title">
+      <div class="head"><h2 id="hw-title">Componentes</h2><p id="hw-status"></p></div>
+      <ul class="rows" id="hw-list"><li>Carregando…</li></ul>
+    </section>
+    <section aria-labelledby="sys-title">
+      <div class="head"><h2 id="sys-title">Controlador</h2><span class="tag" id="source">ESP32</span></div>
+      <dl class="rows" id="sys-list"><div>Carregando…</div></dl>
+    </section>
+  </div>
 
-              <g>
-                <rect class="node-box" x="6" y="26" width="40" height="40" rx="8" id="b-panel" />
-                <rect x="15" y="35" width="22" height="22" rx="2" fill="#02427f" />
-                <line x1="26" y1="35" x2="26" y2="57" stroke="#fff" stroke-width="1.3" />
-                <line x1="15" y1="46" x2="37" y2="46" stroke="#fff" stroke-width="1.3" />
-                <text class="node-label" x="26" y="82">PAINEL</text>
-                <text class="node-val" x="26" y="96" id="n-panel">—</text>
-              </g>
+  <details>
+    <summary>Rotas da API</summary>
+    <ul translate="no">
+      <li><code>GET /api/v1/health</code></li><li><code>GET /api/v1/device</code></li><li><code>GET /api/v1/system</code></li>
+      <li><code>GET /api/v1/hardware</code></li><li><code>GET /api/v1/telemetry</code></li><li><code>GET /api/v1/telemetry/history</code></li>
+      <li><code>GET /api/v1/config</code></li><li><code>PUT /api/v1/config/wifi</code></li><li><code>PUT /api/v1/config/device</code></li>
+      <li><code>POST /api/v1/system/reboot</code></li>
+    </ul>
+  </details>
+</main>
 
-              <g>
-                <rect class="node-box" x="78" y="26" width="40" height="40" rx="8" id="b-sensor" />
-                <circle cx="98" cy="46" r="11" fill="none" stroke="#0268ca" stroke-width="2.5" />
-                <line x1="98" y1="30" x2="98" y2="62" stroke="#1c294b" stroke-width="2" />
-                <text class="node-label" x="98" y="82">CORRENTE</text>
-                <text class="node-val" x="98" y="96" id="n-sensor">—</text>
-              </g>
+<footer>
+  <div class="wrap">
+    <p>Tensão e corrente são lidas pelos sensores. Carga, potência e estágio são estimados a partir delas.</p>
+    <p id="ident"></p>
+    <p id="pwa-status"></p>
+    <p id="stamp"></p>
+    <button class="btn" id="motion" type="button" aria-pressed="false">Pausar animações</button>
+  </div>
+</footer>
 
-              <g>
-                <rect class="node-box" x="150" y="26" width="40" height="40" rx="8" id="b-buck" />
-                <path d="M160 54 L167 38 L173 46 L180 34" fill="none" stroke="#014f99"
-                      stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
-                <text class="node-label" x="170" y="82">BUCK</text>
-                <text class="node-val" x="170" y="96" id="n-buck">—</text>
-              </g>
+<script>
+const $ = (id) => document.getElementById(id);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const number = (v, digits) =>
+  new Intl.NumberFormat("pt-BR", { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+const unit = (v, digits, suffix) => (v === null || v === undefined ? "–" : number(v, digits) + "\u00a0" + suffix);
 
-              <g>
-                <rect class="node-box" x="222" y="26" width="40" height="40" rx="8" id="b-charger" />
-                <rect x="231" y="36" width="22" height="14" rx="2" fill="#014f99" />
-                <circle cx="236" cy="57" r="2" fill="#0268ca" />
-                <circle cx="242" cy="57" r="2" fill="#0268ca" />
-                <circle cx="248" cy="57" r="2" fill="#0268ca" />
-                <text class="node-label" x="242" y="82">CARGA</text>
-                <text class="node-val" x="242" y="96" id="n-charger">—</text>
-              </g>
+const STAGES = { idle: "Parado", bulk: "Carga plena", absorption: "Absorção", float: "Flutuação" };
+const COMPONENTS = {
+  solar_panel: "Painel solar", current_sensor: "Sensor de corrente", voltage_sensor: "Sensor de tensão",
+  buck_converter: "Conversor buck", charging_module: "Módulo de carga", battery: "Bateria",
+};
+const RESET_REASONS = {
+  poweron: "Energização", external: "Pino externo", software: "Por software", panic: "Falha",
+  task_wdt: "Watchdog", wdt: "Watchdog", deepsleep: "Sono profundo", brownout: "Queda de tensão", unknown: "Desconhecido",
+};
 
-              <g>
-                <rect class="node-box" x="294" y="26" width="40" height="40" rx="8" id="b-batt" />
-                <rect x="302" y="37" width="23" height="18" rx="2" fill="none" stroke="#1c294b"
-                      stroke-width="2" />
-                <rect x="325" y="42" width="3" height="8" rx="1" fill="#1c294b" />
-                <rect id="batt-fill" x="304" y="39" width="14" height="14" rx="1" fill="#0268ca" />
-                <text class="node-label" x="314" y="82">BATERIA</text>
-                <text class="node-val" x="314" y="96" id="n-batt">—</text>
-              </g>
-            </svg>
-          </div>
-        </section>
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
 
-        <div class="pair">
-          <section class="card">
-            <div class="c-head">
-              <h2>Geração solar</h2>
-              <span class="pill idle" id="solar-pill">—</span>
-            </div>
-            <div class="c-body">
-              <dl class="kv" id="solar-kv"></dl>
-              <div class="bar"><i id="solar-bar" style="width: 0%"></i></div>
-            </div>
-          </section>
+function formatHours(h) {
+  if (h === null || !isFinite(h) || h <= 0) return "–";
+  if (h >= 100) return "99+\u00a0h";
+  const minutes = Math.round(h * 60);
+  return Math.floor(minutes / 60) + "h" + String(minutes % 60).padStart(2, "0");
+}
 
-          <section class="card">
-            <div class="c-head">
-              <h2>Hardware</h2>
-              <span class="pill idle" id="hw-pill">—</span>
-            </div>
-            <div class="c-body" id="hw-list"></div>
-          </section>
-        </div>
+function formatUptime(s) {
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  return (d ? d + "d " : "") + h + "h " + m + "min";
+}
 
-        <section class="card">
-          <div class="c-head">
-            <h2>Controlador ESP32</h2>
-            <span class="pill ok">telemetria real</span>
-          </div>
-          <div class="c-body">
-            <dl class="kv" id="sys-kv"></dl>
-          </div>
-        </section>
-      </div>
+async function getJson(path) {
+  const response = await fetch(path);
+  if (!response.ok) throw new Error(path + " " + response.status);
+  return response.json();
+}
 
-      <details>
-        <summary>Rotas da API</summary>
-        <div class="api">
-          <div><span class="verb">GET</span><code>/api/v1/health</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/device</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/system</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/hardware</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/telemetry</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/telemetry/history</code></div>
-          <div><span class="verb">GET</span><code>/api/v1/config</code></div>
-          <div><span class="verb w">PUT</span><code>/api/v1/config/wifi</code></div>
-          <div><span class="verb w">PUT</span><code>/api/v1/config/device</code></div>
-          <div><span class="verb w">POST</span><code>/api/v1/system/reboot</code></div>
-        </div>
-      </details>
-    </main>
+function setLink(state, text) {
+  $("link").dataset.state = state;
+  if ($("link-text").textContent !== text) $("link-text").textContent = text;
+}
 
-    <footer>
-      <div class="inner">
-        <span id="ident">—</span>
-        <span><b>Tensão</b> e <b>corrente</b> vêm dos sensores; carga, potência e estágio são
-          derivados delas no firmware.</span>
-        <span id="pwa-status">—</span>
-        <span id="stamp"></span>
-      </div>
-    </footer>
+function showNotice(text) {
+  $("notice").hidden = !text;
+  if ($("notice").textContent !== text) $("notice").textContent = text;
+}
 
-    <script>
+function drawChart(id, values, floor, minSpan) {
+  const [area, stroke] = $(id).querySelectorAll("path");
+  if (values.length < 2) {
+    area.setAttribute("d", "");
+    stroke.setAttribute("d", "");
+    return;
+  }
+  let low = floor ?? Math.min(...values), high = Math.max(...values);
+  if (high - low < minSpan) {
+    high = floor === undefined ? (high + low) / 2 + minSpan / 2 : low + minSpan;
+    low = floor === undefined ? high - minSpan : low;
+  }
+  const points = values.map((v, i) => (i * 100) / (values.length - 1) + " " + (38 - ((v - low) / (high - low)) * 36));
+  stroke.setAttribute("d", "M" + points.join("L"));
+  area.setAttribute("d", "M0 40L" + points.join("L") + "L100 40Z");
+}
 
-      async function loadData() {
-        const [device, telemetry, system, hardware] = await Promise.all([
-          fetch("/api/v1/device").then((r) => r.json()),
-          fetch("/api/v1/telemetry").then((r) => r.json()),
-          fetch("/api/v1/system").then((r) => r.json()),
-          fetch("/api/v1/hardware").then((r) => r.json()),
-        ]);
-        return { device, telemetry, system, hardware };
-      }
+function renderSeries(prefix, values, digits, suffix, floor, minSpan) {
+  drawChart(prefix + "-chart", values, floor, minSpan);
+  $(prefix + "-now").textContent = values.length ? unit(values.at(-1), digits, suffix) : "–";
+  $(prefix + "-range").textContent = values.length
+    ? "Mínimo " + unit(Math.min(...values), digits, suffix) + ", máximo " + unit(Math.max(...values), digits, suffix)
+    : "";
+}
 
-      const $ = (id) => document.getElementById(id);
-      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-      const fmt = (v, d) =>
-        v.toLocaleString("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d });
+function renderHistory(history) {
+  const readings = history.readings;
+  $("history-count").textContent = readings.length ? readings.length + " amostras guardadas" : "Sem histórico ainda";
+  renderSeries("power", readings.map((r) => r.solar_power_w).filter((v) => v !== null), 1, "W", 0, 5);
+  renderSeries("volt", readings.map((r) => r.battery_voltage_v).filter((v) => v !== null), 2, "V", undefined, 0.4);
+}
 
-      const STAGES = {
-        idle: "parado",
-        bulk: "carga plena",
-        absorption: "absorção",
-        float: "flutuação",
-      };
+function renderReading(reading) {
+  const hasVoltage = reading.voltage_valid, hasCurrent = reading.current_valid;
+  const generating = hasCurrent && reading.charging;
+  const soc = hasVoltage ? reading.battery_soc_pct : null;
+  const stage = STAGES[reading.charge_stage] || reading.charge_stage;
 
-      const COMPONENTS = {
-        solar_panel: "painel solar",
-        current_sensor: "sensor de corrente",
-        voltage_sensor: "sensor de tensão",
-        buck_converter: "conversor buck",
-        charging_module: "módulo de carga",
-        battery: "bateria",
-      };
-      const RESET_REASONS = {
-        poweron: "energização",
-        external: "pino externo",
-        software: "por software",
-        panic: "falha",
-        task_wdt: "watchdog",
-        wdt: "watchdog",
-        deepsleep: "sono profundo",
-        brownout: "queda de tensão",
-        unknown: "desconhecido",
-      };
+  $("soc").textContent = soc === null ? "–" : number(soc, 0);
+  const sentence = !hasVoltage
+    ? "Sensor de tensão sem resposta. Confira a ligação."
+    : generating ? "O sol está carregando a bateria."
+    : soc < 25 ? "Bateria baixa. Reduza o consumo até o sol voltar."
+    : "Sem geração agora. A horta usa a bateria.";
+  if ($("sentence").textContent !== sentence) $("sentence").textContent = sentence;
+  $("volts").textContent = hasVoltage ? number(reading.battery_voltage_v, 2) + " V nos terminais, carga estimada" : "";
 
-      function formatHours(h) {
-        if (h === null || !isFinite(h) || h <= 0) return "—";
-        if (h >= 100) return "99+ h";
-        const i = Math.floor(h);
-        return i + "h" + String(Math.round((h - i) * 60)).padStart(2, "0");
-      }
+  $("chain").classList.toggle("flowing", generating);
+  $("flow-status").textContent = generating ? "Energia chegando à bateria" : "Sem geração no momento";
+  $("n-panel").textContent = hasCurrent ? unit(reading.solar_power_w, 0, "W") : "–";
+  $("n-sensor").textContent = hasCurrent ? unit(reading.solar_current_a, 2, "A") : "Sem sinal";
+  $("n-buck").textContent = generating ? "Ligado" : "Desligado";
+  $("n-charger").textContent = stage;
+  $("n-batt").textContent = soc === null ? "–" : number(soc, 0) + "%";
 
-      function uptimeText(s) {
-        const d = Math.floor(s / 86400);
-        const h = Math.floor((s % 86400) / 3600);
-        const m = Math.floor((s % 3600) / 60);
-        return (d ? d + "d " : "") + h + "h " + m + "m";
-      }
+  $("f-current").textContent = hasCurrent ? unit(reading.solar_current_a, 2, "A") : "–";
+  $("f-power").textContent = hasCurrent ? unit(reading.solar_power_w, 1, "W") : "–";
+  $("f-stage").textContent = stage;
+  $("f-autonomy").textContent = reading.charging ? "Carregando" : formatHours(reading.autonomy_h);
 
-      const kv = (pairs) => pairs.map((p) => "<dt>" + p[0] + "</dt><dd>" + p[1] + "</dd>").join("");
+  if (!document.documentElement.dataset.sim) {
+    const level = hasCurrent ? clamp(reading.solar_power_w / 80, 0, 1) : 0;
+    document.documentElement.style.setProperty("--level", level.toFixed(2));
+  }
+}
 
-      function pill(el, cls, txt) {
-        el.className = "pill " + cls;
-        el.textContent = txt;
-      }
+function renderHardware(hardware) {
+  const failed = hardware.components.filter((c) => !c.ready);
+  $("hw-list").replaceChildren(...hardware.components.map((c) => {
+    const row = element("li");
+    row.dataset.ready = c.ready;
+    const text = element("span", undefined, "grow");
+    text.append(element("b", COMPONENTS[c.name] || c.name), element("small", c.status));
+    row.append(element("span", undefined, "dot"), text);
+    if (c.gpio !== null) row.append(element("span", "GPIO" + c.gpio, "tag"));
+    return row;
+  }));
+  $("hw-status").textContent = hardware.simulated ? "Sensores simulados"
+    : failed.length ? failed.length + " com falha" : "Todos funcionando";
+  return failed.length && !hardware.simulated
+    ? (COMPONENTS[failed[0].name] || failed[0].name) + ": " + failed[0].status
+    : "";
+}
 
-      function seg(el, active, color) {
-        el.setAttribute("class", "seg " + (active ? "on" : "off"));
-        if (active) el.setAttribute("stroke", color);
-      }
+function renderSystem(system, device) {
+  const rows = [
+    ["Tempo ligado", formatUptime(system.uptime_s)],
+    ["Memória livre", system.heap_free_bytes ? unit(system.heap_free_bytes / 1024, 1, "KB") : "–"],
+    ["Rede", device.network.mode === "station" ? device.network.ssid : "Ponto de acesso"],
+    ["Último reinício", RESET_REASONS[system.reset_reason] || system.reset_reason],
+    ["ESP-IDF", system.idf_version],
+  ];
+  $("sys-list").replaceChildren(...rows.map(([name, value]) => {
+    const row = element("div");
+    row.append(element("dt", name), element("dd", value));
+    return row;
+  }));
+  $("ident").textContent = [device.device.name, device.device.chip, "firmware " + device.device.firmware_version, device.network.ip].join(", ");
+}
 
-      function box(id, active) {
-        $(id).setAttribute("class", "node-box" + (active ? " active" : ""));
-      }
+let pwaReady = false;
+let installPrompt = null;
 
-      let pwaReady = false;
-      let installPrompt = null;
+function setupPwa(device) {
+  if (!location.hostname.toLowerCase().endsWith(".local")) {
+    $("pwa-status").textContent = "Para instalar como aplicativo, abra http://" + device.device.hostname + ".local no aparelho.";
+    return;
+  }
+  if (device.network.mode !== "station") {
+    $("pwa-status").textContent = "Conecte o aparelho à sua rede Wi-Fi para instalar o aplicativo.";
+    return;
+  }
+  if (pwaReady) return;
+  pwaReady = true;
+  const manifest = element("link");
+  manifest.rel = "manifest";
+  manifest.href = "/manifest.webmanifest";
+  document.head.append(manifest);
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  $("pwa-status").textContent = "Você pode salvar este painel como aplicativo pelo menu do navegador.";
+}
 
-      function setupPwa(device) {
-        const viaMdns = location.hostname.toLowerCase().endsWith(".local");
-        const onClientNetwork = device.network.mode === "station";
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  installPrompt = event;
+  $("install").hidden = !pwaReady;
+});
 
-        if (!viaMdns) {
-          $("pwa-status").textContent =
-            "Para instalar como aplicativo, acesse por http://" +
-            device.device.hostname + ".local (o IP muda com o tempo).";
-          return;
-        }
-        if (!onClientNetwork) {
-          $("pwa-status").textContent =
-            "Instalação disponível depois de conectar o aparelho à sua rede Wi-Fi.";
-          return;
-        }
-        if (pwaReady) return;
-        pwaReady = true;
+$("install").addEventListener("click", async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  await installPrompt.userChoice;
+  installPrompt = null;
+  $("install").hidden = true;
+});
 
-        const link = document.createElement("link");
-        link.rel = "manifest";
-        link.href = "/manifest.webmanifest";
-        document.head.appendChild(link);
+$("motion").addEventListener("click", () => {
+  const paused = document.documentElement.classList.toggle("still");
+  $("motion").setAttribute("aria-pressed", paused);
+  $("motion").textContent = paused ? "Retomar animações" : "Pausar animações";
+});
 
-        if ("serviceWorker" in navigator) {
-          navigator.serviceWorker.register("/sw.js").catch(() => {});
-        }
+async function tick() {
+  try {
+    const [device, telemetry, system, hardware, history] = await Promise.all(
+      ["device", "telemetry", "system", "hardware", "telemetry/history?limit=60"].map((p) => getJson("/api/v1/" + p)),
+    );
+    setLink(device.network.connected ? "ok" : "bad", device.network.connected ? "Online" : "Sem rede");
+    setupPwa(device);
+    renderSystem(system, device);
+    showNotice(renderHardware(hardware));
+    if (telemetry.reading) renderReading(telemetry.reading);
+    renderHistory(history);
+    $("stamp").textContent = "Atualizado às " + new Intl.DateTimeFormat("pt-BR", { timeStyle: "medium" }).format(new Date());
+  } catch {
+    setLink("bad", "Sem comunicação");
+    showNotice("O controlador não respondeu. Confira a rede; uma nova tentativa é feita a cada 2 segundos.");
+  }
+  setTimeout(tick, 2000);
+}
 
-        $("pwa-status").textContent =
-          "Pode ser salvo como aplicativo pelo menu do navegador.";
-      }
-
-      window.addEventListener("beforeinstallprompt", (e) => {
-        e.preventDefault();
-        installPrompt = e;
-        if (pwaReady) $("install").classList.add("on");
-      });
-
-      $("install").addEventListener("click", async () => {
-        if (!installPrompt) return;
-        installPrompt.prompt();
-        await installPrompt.userChoice;
-        installPrompt = null;
-        $("install").classList.remove("on");
-      });
-
-      async function tick() {
-        let d;
-        try {
-          d = await loadData();
-        } catch (err) {
-          pill($("link"), "crit", "sem comunicação");
-          $("banner").className = "banner on";
-          $("banner").textContent =
-            "Sem resposta do controlador. Verifique a rede ou use o IP que aparece no log serial.";
-          return;
-        }
-
-        $("banner").className = "banner";
-        const dev = d.device;
-        const reading = d.telemetry.reading;
-        const sys = d.system;
-        const hw = d.hardware;
-
-        pill($("link"), "ok live", dev.network.connected ? "online" : "sem link");
-        $("ident").textContent =
-          dev.device.name + " · " + dev.device.chip + " · fw " +
-          dev.device.firmware_version + " · " + dev.network.ip;
-
-        setupPwa(dev);
-
-        const failed = hw.components.filter((c) => !c.ready);
-        $("hw-list").innerHTML = hw.components
-          .map(
-            (c) =>
-              '<div class="comp"><span class="dot" style="background:var(--st-' +
-              (c.ready ? "ok" : "crit") + ')"></span><span class="grow"><span class="n">' +
-              (COMPONENTS[c.name] || c.name) + '</span><span class="s">' + c.status + "</span></span>" +
-              (c.gpio === null ? "" : '<span class="gpio">GPIO' + c.gpio + "</span>") +
-              "</div>",
-          )
-          .join("");
-        pill(
-          $("hw-pill"),
-          hw.simulated ? "warn" : failed.length ? "crit" : "ok",
-          hw.simulated ? "simulado" : failed.length ? failed.length + " com falha" : "tudo ok",
-        );
-
-        if (failed.length && !hw.simulated) {
-          $("aviso").className = "banner aviso on";
-          $("aviso").textContent = (COMPONENTS[failed[0].name] || failed[0].name) + ": " + failed[0].status;
-        } else {
-          $("aviso").className = "banner aviso";
-        }
-
-        if (!reading) {
-          pill($("batt-pill"), "idle", "aguardando amostra");
-          $("stamp").textContent = "aguardando primeira leitura";
-          return;
-        }
-
-        const hasVoltage = reading.voltage_valid;
-        const hasCurrent = reading.current_valid;
-        const charge = hasVoltage ? reading.battery_soc_pct : 0;
-        const level = !hasVoltage ? "crit" : charge >= 50 ? "ok" : charge >= 25 ? "warn" : "crit";
-
-        const circ = 2 * Math.PI * 52;
-        $("arc").setAttribute("stroke-dashoffset", circ * (1 - charge / 100));
-        $("arc").setAttribute("stroke", "var(--st-" + level + ")");
-        $("soc").textContent = hasVoltage ? fmt(charge, 0) + "%" : "—";
-        $("volt").textContent = hasVoltage ? fmt(reading.battery_voltage_v, 2) + " V" : "sem sensor";
-
-        pill(
-          $("batt-pill"),
-          !hasVoltage ? "crit" : reading.charging ? "ok" : level,
-          !hasVoltage ? "sensor fora" : STAGES[reading.charge_stage] || reading.charge_stage,
-        );
-
-        $("f-cur").textContent = hasCurrent ? fmt(reading.solar_current_a, 2) + " A" : "—";
-        $("f-pow").textContent = hasCurrent ? fmt(reading.solar_power_w, 1) + " W" : "—";
-        $("f-aut").textContent = reading.charging ? "carregando" : formatHours(reading.autonomy_h);
-
-        const generating = hasCurrent && reading.charging;
-        ["s1", "s2", "s3", "s4"].forEach((id) => seg($(id), generating, "#ffbe00"));
-        ["b-panel", "b-sensor", "b-buck", "b-charger"].forEach((id) => box(id, generating));
-
-        $("n-panel").textContent = hasCurrent ? fmt(reading.solar_power_w, 0) + " W" : "—";
-        $("n-sensor").textContent = hasCurrent ? fmt(reading.solar_current_a, 2) + " A" : "sem";
-        $("n-buck").textContent = generating ? "ligado" : "desligado";
-        $("n-charger").textContent = STAGES[reading.charge_stage] || "—";
-        $("n-batt").textContent = hasVoltage ? fmt(charge, 0) + "%" : "—";
-        $("batt-fill").setAttribute("width", clamp((charge / 100) * 19, 1.5, 19));
-
-        pill($("flow-pill"), generating ? "warn" : "idle", generating ? "gerando" : "sem geração");
-
-        $("solar-kv").innerHTML = kv([
-          ["Corrente do painel", hasCurrent ? fmt(reading.solar_current_a, 2) + " A" : "sem sensor"],
-          ["Potência entregue", hasCurrent ? fmt(reading.solar_power_w, 1) + " W" : "—"],
-          ["Estágio de carga", STAGES[reading.charge_stage] || reading.charge_stage],
-          ["Tensão do banco", hasVoltage ? fmt(reading.battery_voltage_v, 2) + " V" : "—"],
-        ]);
-
-        const peak = 100;
-        const usage = hasCurrent ? clamp((reading.solar_power_w / peak) * 100, 0, 100) : 0;
-        $("solar-bar").style.width = usage + "%";
-        pill($("solar-pill"), generating ? "warn" : "idle", generating ? "ativo" : "inativo");
-
-        $("sys-kv").innerHTML = kv([
-          ["Tempo ligado", uptimeText(sys.uptime_s)],
-          ["Memória livre", fmt(sys.heap_free_bytes / 1024, 1) + " KB"],
-          ["Mínimo histórico", fmt(sys.heap_min_free_bytes / 1024, 1) + " KB"],
-          ["Rede", dev.network.mode === "station" ? dev.network.ssid : "ponto de acesso"],
-          ["Último reset", RESET_REASONS[sys.reset_reason] || sys.reset_reason],
-          ["ESP-IDF", sys.idf_version],
-        ]);
-
-        $("stamp").textContent = "atualizado " + new Date().toLocaleTimeString("pt-BR");
-      }
-
-      tick();
-      setInterval(tick, 2000);
-    </script>
-  </body>
+tick();
+</script>
+</body>
 </html>

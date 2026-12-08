@@ -1,4 +1,4 @@
-const CACHE = "hidrovolt-v1";
+const CACHE = "hidrovolt-v2";
 const SHELL = ["/", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

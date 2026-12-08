@@ -57,7 +57,7 @@ def serve(sim, host, port):
             pass
 
         def send(self, body, content_type="application/json", status=200):
-            data = body.encode()
+            data = body if isinstance(body, bytes) else body.encode()
             self.send_response(status)
             self.send_header("Content-Type", f"{content_type}; charset=utf-8")
             self.send_header("Content-Length", str(len(data)))
@@ -73,6 +73,8 @@ def serve(sim, host, port):
             if url.path == "/preview.js":
                 return self.send((WEB_DIR / "preview.js").read_text(encoding="utf-8"),
                                  "application/javascript")
+            if url.path in ("/icon-192.png", "/icon-512.png"):
+                return self.send((MAIN_DIR / "http" / url.path[1:]).read_bytes(), "image/png")
             body = api_response(sim, url.path, url.query, port)
             if body is None:
                 return self.send(json.dumps({"error": {"code": "not_found",

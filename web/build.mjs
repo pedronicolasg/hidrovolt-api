@@ -11,4 +11,7 @@ writeFileSync(
   html.replace("</body>", '<script src="preview.js"></script></body>'),
 );
 copyFileSync(new URL("web/preview.js", root), new URL("preview.js", dist));
+for (const icon of ["icon-192.png", "icon-512.png"]) {
+  copyFileSync(new URL("main/http/" + icon, root), new URL(icon, dist));
+}
 console.log("Site gerado em web/dist");
