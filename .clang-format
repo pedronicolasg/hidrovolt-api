@@ -11,3 +11,4 @@ AllowShortFunctionsOnASingleLine: Inline
 DerivePointerAlignment: false
 PointerAlignment: Left
 IncludeBlocks: Preserve
+FixNamespaceComments: false
