@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="" width="96" height="96">
+
 # Hidrovolt
 
 Firmware para ESP32 que monitora um sistema fotovoltaico (painel, buck, carregador e bateria de
