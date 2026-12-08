@@ -55,7 +55,7 @@ header { display: flex; align-items: center; gap: .75rem; padding-top: calc(1rem
 .percent small { font-size: 2.5rem; font-weight: 600; margin-left: .1em; letter-spacing: 0; }
 .sentence { font-size: 1.25rem; font-weight: 600; max-width: 24ch; text-wrap: balance; }
 .volts { color: #cfe4ff; font-variant-numeric: tabular-nums; margin-top: .25rem; }
-.field { position: relative; align-self: end; width: 100%; max-width: 34rem; margin-inline: auto; aspect-ratio: 630 / 580; }
+.field { position: relative; align-self: end; width: 100%; max-width: 21rem; margin: 2.5rem auto 1.5rem; aspect-ratio: 630 / 580; }
 .field svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: var(--white); }
 .sun { position: absolute; width: 17%; aspect-ratio: 1; border-radius: 50%; background: var(--sun);
   left: calc(4% + var(--sun-x) * 75%); top: calc(55% - var(--level) * 66%);
@@ -109,17 +109,39 @@ main > * { min-width: 0; }
 .rows dt { color: var(--soft); flex: 1; }
 .rows dd { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; }
 
-details { border-top: 1px solid var(--line); padding-top: 1rem; }
-summary { cursor: pointer; font-weight: 600; width: fit-content; }
-summary:hover { color: var(--bright); }
-details ul { margin-top: .75rem; display: grid; gap: .35rem; columns: 1; }
+.equip { display: grid; grid-template-columns: minmax(0, 1fr); }
+.equip li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding-block: .9rem; border-top: 1px solid var(--line); }
+.equip .grow { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.equip b { display: block; }
+.equip small { display: block; color: var(--soft); font-size: .8125rem; }
+.state { font-size: .8125rem; font-weight: 600; border-radius: 99px; padding: .15rem .7rem; min-width: 6.25rem; text-align: center; background: #e6ecf5; color: var(--soft); transition: background-color .3s, color .3s; }
+[data-on="true"] .state { background: var(--bright); color: var(--white); }
+.actions { display: flex; gap: .5rem; }
+.btn.plain { color: var(--deep); border-color: var(--line); background: var(--white); }
+.btn.plain:hover { border-color: var(--bright); background: #e1eefc; }
+.btn.primary { background: var(--bright); border-color: var(--bright); }
+.btn.primary:hover { background: var(--mid); border-color: var(--mid); }
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+.toolbar p { color: var(--soft); font-size: .875rem; }
+.form { background: var(--white); border-radius: 1.25rem; padding: 1.25rem; margin-top: 1rem; box-shadow: 0 .75rem 2rem -1.25rem rgba(29, 41, 75, .35); display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.form[hidden], .form [hidden] { display: none; }
+.form label { display: grid; gap: .3rem; font-size: .875rem; font-weight: 600; min-width: 0; }
+.form input, .form select { font: inherit; font-weight: 400; color: var(--ink); background: var(--white); border: 1px solid #b9cbe4; border-radius: .6rem; padding: .5rem .7rem; min-width: 0; width: 100%; }
+.form .wide { grid-column: 1 / -1; }
+.error { color: var(--bad); font-size: .875rem; }
+
+dialog { border: 0; border-radius: 1.25rem; padding: 1.5rem; width: min(30rem, 100% - 2rem); color: var(--ink); overscroll-behavior: contain; box-shadow: 0 1.5rem 4rem -1rem rgba(29, 41, 75, .5); }
+dialog::backdrop { background: rgba(29, 41, 75, .65); }
+dialog ul { display: grid; margin-top: 1rem; }
+dialog li { display: flex; gap: .75rem; padding-block: .5rem; border-top: 1px solid var(--line); align-items: baseline; }
+dialog li span { font-size: .75rem; font-weight: 700; color: var(--deep); width: 2.75rem; flex: none; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; overflow-wrap: anywhere; }
 
 footer { background: var(--navy); color: #c3d0ea; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); font-size: .875rem; }
 footer p { max-width: 70ch; margin-bottom: .5rem; }
 
 @media (min-width: 48rem) {
-  .hero { grid-template-columns: 1fr 1.15fr; gap: 3rem; }
+  .hero { grid-template-columns: 1.2fr 1fr; gap: 3rem; }
   .charge { padding-bottom: 3rem; }
   .charts { grid-template-columns: 1fr 1fr; }
   .split { grid-template-columns: 1.15fr 1fr; }
@@ -191,6 +213,32 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
     </dl>
   </section>
 
+  <section aria-labelledby="equip-title">
+    <div class="head"><h2 id="equip-title">Equipamentos da horta</h2><p id="equip-clock"></p></div>
+    <ul class="equip" id="equip-list"></ul>
+    <dl class="facts">
+      <div><dt>Ligados agora</dt><dd id="equip-now">–</dd></div>
+      <div><dt>Consumo por dia</dt><dd id="equip-day">–</dd></div>
+      <div><dt>Da bateria utilizável (360 Wh)</dt><dd id="equip-share">–</dd></div>
+    </dl>
+    <div class="toolbar">
+      <button class="btn primary" id="equip-add" type="button" aria-expanded="false" aria-controls="equip-form">Cadastrar equipamento</button>
+      <button class="btn plain" id="equip-undo" type="button" hidden>Desfazer remoção</button>
+      <p>Demonstração: fica salvo só neste navegador e não aciona relés nem altera a bateria simulada.</p>
+    </div>
+    <form class="form" id="equip-form" autocomplete="off" hidden>
+      <label>Nome<input name="name" required maxlength="40" placeholder="Ex.: Bomba de irrigação…"></label>
+      <label>Potência (W)<input name="watts" type="number" inputmode="numeric" required min="1" max="500"></label>
+      <label>Acionamento<select name="mode"><option value="cycle">Em ciclos</option><option value="window">Em um horário</option><option value="always">Sempre ligado</option></select></label>
+      <label data-for="cycle window">Das<input name="start" type="time" required></label>
+      <label data-for="cycle window">Até<input name="end" type="time" required></label>
+      <label data-for="cycle">Minutos ligado<input name="on" type="number" inputmode="numeric" required min="1" max="1440"></label>
+      <label data-for="cycle">A cada (minutos)<input name="every" type="number" inputmode="numeric" required min="1" max="1440"></label>
+      <p class="error wide" id="equip-error" role="alert"></p>
+      <div class="actions wide"><button class="btn primary" type="submit">Salvar equipamento</button><button class="btn plain" id="equip-cancel" type="button">Cancelar</button></div>
+    </form>
+  </section>
+
   <section aria-labelledby="history-title">
     <div class="head"><h2 id="history-title">Últimas leituras</h2><p id="history-count">Sem histórico ainda</p></div>
     <div class="charts">
@@ -218,15 +266,22 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
     </section>
   </div>
 
-  <details>
-    <summary>Rotas da API</summary>
+  <div class="toolbar"><button class="btn plain" id="api-open" type="button" aria-haspopup="dialog">Ver rotas da API</button></div>
+  <dialog id="api-dialog" aria-labelledby="api-title">
+    <div class="head"><h2 id="api-title">Rotas da API</h2><button class="btn plain" id="api-close" type="button">Fechar</button></div>
     <ul translate="no">
-      <li><code>GET /api/v1/health</code></li><li><code>GET /api/v1/device</code></li><li><code>GET /api/v1/system</code></li>
-      <li><code>GET /api/v1/hardware</code></li><li><code>GET /api/v1/telemetry</code></li><li><code>GET /api/v1/telemetry/history</code></li>
-      <li><code>GET /api/v1/config</code></li><li><code>PUT /api/v1/config/wifi</code></li><li><code>PUT /api/v1/config/device</code></li>
-      <li><code>POST /api/v1/system/reboot</code></li>
+      <li><span>GET</span><code>/api/v1/health</code></li>
+      <li><span>GET</span><code>/api/v1/device</code></li>
+      <li><span>GET</span><code>/api/v1/system</code></li>
+      <li><span>GET</span><code>/api/v1/hardware</code></li>
+      <li><span>GET</span><code>/api/v1/telemetry</code></li>
+      <li><span>GET</span><code>/api/v1/telemetry/history</code></li>
+      <li><span>GET</span><code>/api/v1/config</code></li>
+      <li><span>PUT</span><code>/api/v1/config/wifi</code></li>
+      <li><span>PUT</span><code>/api/v1/config/device</code></li>
+      <li><span>POST</span><code>/api/v1/system/reboot</code></li>
     </ul>
-  </details>
+  </dialog>
 </main>
 
 <footer>
@@ -310,7 +365,7 @@ function drawChart(id, values, floor, minSpan) {
 
 function renderSeries(prefix, values, digits, suffix, floor, minSpan) {
   drawChart(prefix + "-chart", values, floor, minSpan);
-  $(prefix + "-now").textContent = values.length ? unit(values.at(-1), digits, suffix) : "–";
+  animateUnit(prefix + "-now", values.at(-1), digits, suffix);
   $(prefix + "-range").textContent = values.length
     ? "Mínimo " + unit(Math.min(...values), digits, suffix) + ", máximo " + unit(Math.max(...values), digits, suffix)
     : "";
@@ -329,25 +384,27 @@ function renderReading(reading) {
   const soc = hasVoltage ? reading.battery_soc_pct : null;
   const stage = STAGES[reading.charge_stage] || reading.charge_stage;
 
-  $("soc").textContent = soc === null ? "–" : number(soc, 0);
+  animate("soc", soc, (v) => number(v, 0));
   const sentence = !hasVoltage
     ? "Sensor de tensão sem resposta. Confira a ligação."
     : generating ? "O sol está carregando a bateria."
     : soc < 25 ? "Bateria baixa. Reduza o consumo até o sol voltar."
     : "Sem geração agora. A horta usa a bateria.";
   if ($("sentence").textContent !== sentence) $("sentence").textContent = sentence;
-  $("volts").textContent = hasVoltage ? number(reading.battery_voltage_v, 2) + " V nos terminais, carga estimada" : "";
+  if (hasVoltage) animate("volts", reading.battery_voltage_v, (v) => number(v, 2) + " V nos terminais, carga estimada");
+  else $("volts").textContent = "";
 
   $("chain").classList.toggle("flowing", generating);
   $("flow-status").textContent = generating ? "Energia chegando à bateria" : "Sem geração no momento";
-  $("n-panel").textContent = hasCurrent ? unit(reading.solar_power_w, 0, "W") : "–";
-  $("n-sensor").textContent = hasCurrent ? unit(reading.solar_current_a, 2, "A") : "Sem sinal";
+  animateUnit("n-panel", hasCurrent ? reading.solar_power_w : null, 0, "W");
+  if (hasCurrent) animateUnit("n-sensor", reading.solar_current_a, 2, "A");
+  else $("n-sensor").textContent = "Sem sinal";
   $("n-buck").textContent = generating ? "Ligado" : "Desligado";
   $("n-charger").textContent = stage;
-  $("n-batt").textContent = soc === null ? "–" : number(soc, 0) + "%";
+  animate("n-batt", soc, (v) => number(v, 0) + "%");
 
-  $("f-current").textContent = hasCurrent ? unit(reading.solar_current_a, 2, "A") : "–";
-  $("f-power").textContent = hasCurrent ? unit(reading.solar_power_w, 1, "W") : "–";
+  animateUnit("f-current", hasCurrent ? reading.solar_current_a : null, 2, "A");
+  animateUnit("f-power", hasCurrent ? reading.solar_power_w : null, 1, "W");
   $("f-stage").textContent = stage;
   $("f-autonomy").textContent = reading.charging ? "Carregando" : formatHours(reading.autonomy_h);
 
@@ -432,6 +489,218 @@ $("motion").addEventListener("click", () => {
   $("motion").setAttribute("aria-pressed", paused);
   $("motion").textContent = paused ? "Retomar animações" : "Pausar animações";
 });
+
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+function animate(id, value, format) {
+  const node = $(id);
+  cancelAnimationFrame(node.frame);
+  const from = node.current;
+  if (value === null || value === undefined) {
+    node.current = undefined;
+    node.textContent = "–";
+    return;
+  }
+  const still = reducedMotion.matches || document.documentElement.classList.contains("still") || document.hidden;
+  if (still || from === undefined || from === value) {
+    node.current = value;
+    node.textContent = format(value);
+    return;
+  }
+  const origin = from;
+  const begin = performance.now();
+  const frame = (now) => {
+    const progress = clamp((now - begin) / 900, 0, 1);
+    node.current = origin + (value - origin) * (1 - Math.pow(1 - progress, 3));
+    node.textContent = format(node.current);
+    if (progress < 1) node.frame = requestAnimationFrame(frame);
+  };
+  node.frame = requestAnimationFrame(frame);
+}
+
+const animateUnit = (id, value, digits, suffix) => animate(id, value, (v) => unit(v, digits, suffix));
+
+const USABLE_WH = 360;
+const STORAGE_KEY = "hidrovolt-equipment";
+const DEFAULT_EQUIPMENT = [
+  { name: "Bomba de circulação (dia)", watts: 20, mode: "cycle", start: "06:00", end: "18:00", on: 15, every: 30 },
+  { name: "Bomba de circulação (noite)", watts: 20, mode: "cycle", start: "18:00", end: "06:00", on: 15, every: 120 },
+  { name: "Aerador do reservatório", watts: 5, mode: "always" },
+  { name: "Dosador de nutrientes", watts: 4, mode: "cycle", start: "07:00", end: "19:00", on: 2, every: 240 },
+  { name: "Ventilador da estufa", watts: 12, mode: "window", start: "11:00", end: "15:00" },
+  { name: "Luz de cultivo LED", watts: 24, mode: "window", start: "18:00", end: "20:00" },
+];
+
+function loadEquipment() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (Array.isArray(saved)) return saved;
+  } catch {}
+  return structuredClone(DEFAULT_EQUIPMENT);
+}
+
+let equipment = loadEquipment();
+let editing = null;
+let removed = null;
+
+const toMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const windowLength = (item) => (toMinutes(item.end) - toMinutes(item.start) + 1440) % 1440 || 1440;
+
+function isOn(item, minute) {
+  if (item.mode === "always") return true;
+  const elapsed = (minute - toMinutes(item.start) + 1440) % 1440;
+  if (elapsed >= windowLength(item)) return false;
+  return item.mode === "window" || elapsed % item.every < item.on;
+}
+
+function dailyWh(item) {
+  if (item.mode === "always") return item.watts * 24;
+  const length = windowLength(item);
+  const minutes = item.mode === "window"
+    ? length
+    : Math.floor(length / item.every) * item.on + Math.min(length % item.every, item.on);
+  return (item.watts * minutes) / 60;
+}
+
+function describe(item) {
+  const power = unit(item.watts, 0, "W");
+  if (item.mode === "always") return power + ", sempre ligado";
+  const range = "das " + item.start + " às " + item.end;
+  return item.mode === "window" ? power + ", " + range : power + ", " + item.on + " min a cada " + item.every + " min, " + range;
+}
+
+function updateEquipment() {
+  const simulated = document.documentElement.dataset.clock;
+  const now = new Date();
+  const minute = simulated ? toMinutes(simulated) : now.getHours() * 60 + now.getMinutes();
+  const clock = String(Math.floor(minute / 60)).padStart(2, "0") + ":" + String(minute % 60).padStart(2, "0");
+  $("equip-clock").textContent = (simulated ? "Hora da simulação: " : "Hora deste aparelho: ") + clock;
+
+  let watts = 0;
+  equipment.forEach((item, i) => {
+    const on = isOn(item, minute);
+    const row = $("equip-list").children[i];
+    row.dataset.on = on;
+    row.querySelector(".state").textContent = on ? "Ligado" : "Desligado";
+    if (on) watts += item.watts;
+  });
+  const day = equipment.reduce((sum, item) => sum + dailyWh(item), 0);
+  animateUnit("equip-now", watts, 0, "W");
+  animateUnit("equip-day", day, 0, "Wh");
+  animate("equip-share", (day / USABLE_WH) * 100, (v) => number(v, 0) + "%");
+}
+
+function button(text, label, action) {
+  const node = element("button", text, "btn plain");
+  node.type = "button";
+  node.setAttribute("aria-label", label);
+  node.addEventListener("click", action);
+  return node;
+}
+
+function renderEquipment() {
+  $("equip-list").replaceChildren(...equipment.map((item, i) => {
+    const row = element("li");
+    const text = element("span", undefined, "grow");
+    text.append(element("b", item.name), element("small", describe(item)));
+    const actions = element("span", undefined, "actions");
+    actions.append(
+      button("Editar", "Editar " + item.name, () => openForm(i)),
+      button("Remover", "Remover " + item.name, () => {
+        removed = { item, index: i };
+        equipment.splice(i, 1);
+        closeForm();
+        saveEquipment();
+        $("equip-undo").hidden = false;
+        $("equip-undo").focus();
+      }),
+    );
+    row.append(text, element("span", "", "state"), actions);
+    return row;
+  }));
+  if (!equipment.length) $("equip-list").append(element("li", "Nenhum equipamento. Cadastre o primeiro abaixo."));
+  updateEquipment();
+}
+
+function saveEquipment() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(equipment));
+  } catch {}
+  renderEquipment();
+}
+
+const form = $("equip-form");
+
+function showFields() {
+  for (const label of form.querySelectorAll("[data-for]")) {
+    const visible = label.dataset.for.split(" ").includes(form.elements.mode.value);
+    label.hidden = !visible;
+    label.querySelector("input").disabled = !visible;
+  }
+}
+
+function openForm(index) {
+  editing = index;
+  const item = { name: "", watts: 15, mode: "cycle", start: "06:00", end: "18:00", on: 15, every: 30, ...equipment[index] };
+  for (const [key, value] of Object.entries(item)) form.elements[key].value = value;
+  $("equip-error").textContent = "";
+  form.hidden = false;
+  $("equip-add").setAttribute("aria-expanded", "true");
+  showFields();
+  form.elements.name.focus();
+}
+
+function closeForm() {
+  editing = null;
+  form.hidden = true;
+  $("equip-add").setAttribute("aria-expanded", "false");
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  const item = { ...data, name: data.name.trim(), watts: Number(data.watts) };
+  if (data.mode === "cycle") {
+    item.on = Number(data.on);
+    item.every = Number(data.every);
+  }
+  const problem = !item.name ? "Dê um nome ao equipamento."
+    : item.on > item.every ? "O tempo ligado não pode passar do intervalo. Aumente o campo “A cada”."
+    : "";
+  $("equip-error").textContent = problem;
+  if (problem) return;
+  if (editing === null || editing === undefined) equipment.push(item);
+  else equipment[editing] = item;
+  closeForm();
+  saveEquipment();
+  $("equip-add").focus();
+});
+
+form.elements.mode.addEventListener("change", showFields);
+$("equip-add").addEventListener("click", () => openForm(null));
+$("equip-cancel").addEventListener("click", () => {
+  closeForm();
+  $("equip-add").focus();
+});
+$("equip-undo").addEventListener("click", () => {
+  equipment.splice(removed.index, 0, removed.item);
+  $("equip-undo").hidden = true;
+  closeForm();
+  saveEquipment();
+});
+
+const dialog = $("api-dialog");
+$("api-open").addEventListener("click", () => dialog.showModal());
+$("api-close").addEventListener("click", () => dialog.close());
+dialog.addEventListener("click", (event) => {
+  if (event.target !== dialog) return;
+  const box = dialog.getBoundingClientRect();
+  const outside = event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+  if (outside) dialog.close();
+});
+
+renderEquipment();
+setInterval(updateEquipment, 2000);
 
 async function tick() {
   try {

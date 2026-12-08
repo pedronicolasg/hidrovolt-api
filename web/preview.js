@@ -37,6 +37,7 @@
     try {
       const data = await (await fetch("/api/sim")).json();
       const [hour, minute] = data.time.split(" ")[1].split(":").map(Number);
+      root.dataset.clock = data.time.split(" ")[1];
       const dayFraction = Math.min(1, Math.max(0, (hour + minute / 60 - 6) / 12));
       root.style.setProperty("--sun-x", dayFraction.toFixed(3));
       root.style.setProperty("--level", Math.min(1, data.irradiance / 950).toFixed(3));

@@ -13,6 +13,13 @@
 Os resultados são estimativas, não medições. Premissas: painel de 100 W (18 V), bateria de 60 Ah,
 bomba de 20 W (15 min a cada 30 min de dia, a cada 2 h à noite), GPIO34/35 e divisor 2:1 na corrente.
 
+## Equipamentos da horta
+
+O painel traz uma lista fictícia (bombas de circulação, aerador, dosador, ventilador e luz LED) e
+permite cadastrar outros com potência e horário de acionamento. O cadastro fica no `localStorage`
+do navegador: não aciona relés, não passa pela API e não altera o modelo físico da simulação.
+As duas bombas padrão seguem o mesmo ciclo da bomba usada em `sim/plant.py`.
+
 ## Uso
 
 ```bash
