@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: hidrovolt-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: SIM_SPEED
+        value: "300"

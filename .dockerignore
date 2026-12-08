@@ -1,0 +1,6 @@
+*
+!main
+!sim
+!web
+sim/build
+**/__pycache__
