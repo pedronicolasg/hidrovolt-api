@@ -1,9 +1,12 @@
 #include "app.hpp"
 
 #include <memory>
+#include <vector>
 
 #include "config.hpp"
+#include "domain/power.hpp"
 #include "esp_log.h"
+#include "hal/hardware_config.hpp"
 #include "http/router.hpp"
 #include "http/server.hpp"
 #include "nvs_flash.h"
@@ -32,12 +35,12 @@ esp_err_t init_nvs() {
     return err;
 }
 
-}  // namespace
+}
 
 esp_err_t run() {
     esp_err_t err = init_nvs();
     if (err != ESP_OK) {
-        ESP_LOGE(TAG, "NVS indisponivel: %s", esp_err_to_name(err));
+        ESP_LOGE(TAG, "NVS indisponível: %s", esp_err_to_name(err));
         return err;
     }
 
@@ -62,15 +65,28 @@ esp_err_t run() {
     }
 
     if (services::mdns::start(identity) != ESP_OK) {
-        ESP_LOGW(TAG, "mDNS indisponivel; use o IP para acessar o aparelho");
+        ESP_LOGW(TAG, "mDNS indisponível; use o IP para acessar o aparelho");
     }
 
-    if (!services::start_sampler(telemetry, std::make_unique<services::SimulatedSensor>(),
-                                 config::kTelemetryIntervalMs)) {
-        ESP_LOGE(TAG, "amostragem nao iniciou; a API sobe sem telemetria");
+    static const hal::HardwareConfig hardware_cfg;
+    static std::vector<domain::ComponentHealth> hardware_health;
+
+    auto plant = services::make_plant(hardware_cfg, &hardware_health);
+
+    for (const auto& c : hardware_health) {
+        if (c.ready) {
+            ESP_LOGI(TAG, "  %-16s %s", c.name.c_str(), c.status.c_str());
+        } else {
+            ESP_LOGE(TAG, "  %-16s FORA: %s", c.name.c_str(), c.status.c_str());
+        }
     }
 
-    static AppState state{identity, telemetry, settings, wifi};
+    if (!services::start_sampler(telemetry, std::move(plant), config::kTelemetryIntervalMs)) {
+        ESP_LOGE(TAG, "a amostragem não iniciou; a API sobe sem telemetria");
+    }
+
+    static AppState state{identity, telemetry,       settings,
+                          wifi,     hardware_health, hardware_cfg.simulated};
 
     httpd_handle_t server = nullptr;
     err = http::start_server(&server);
@@ -89,4 +105,4 @@ esp_err_t run() {
     return ESP_OK;
 }
 
-}  // namespace hidrovolt::app
+}

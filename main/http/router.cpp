@@ -2,15 +2,25 @@
 
 #include "esp_log.h"
 #include "http/controllers/device.hpp"
+#include "http/controllers/hardware.hpp"
 #include "http/controllers/health.hpp"
 #include "http/controllers/settings.hpp"
 #include "http/controllers/system.hpp"
 #include "http/controllers/telemetry.hpp"
+#include "http/pwa.hpp"
 #include "http/response.hpp"
 
 extern "C" {
 extern const char index_html_start[] asm("_binary_index_html_start");
 extern const char index_html_end[] asm("_binary_index_html_end");
+extern const char manifest_start[] asm("_binary_manifest_webmanifest_start");
+extern const char manifest_end[] asm("_binary_manifest_webmanifest_end");
+extern const char sw_js_start[] asm("_binary_sw_js_start");
+extern const char sw_js_end[] asm("_binary_sw_js_end");
+extern const uint8_t icon192_start[] asm("_binary_icon_192_png_start");
+extern const uint8_t icon192_end[] asm("_binary_icon_192_png_end");
+extern const uint8_t icon512_start[] asm("_binary_icon_512_png_start");
+extern const uint8_t icon512_end[] asm("_binary_icon_512_png_end");
 }
 
 namespace hidrovolt::http::router {
@@ -22,11 +32,47 @@ AppState* state_of(httpd_req_t* request) {
     return static_cast<AppState*>(request->user_ctx);
 }
 
-esp_err_t get_index(httpd_req_t* request) {
-    const size_t length = index_html_end - index_html_start - 1;
+// EMBED_TXTFILES acrescenta um '\0' no fim; EMBED_FILES não.
+esp_err_t send_text(httpd_req_t* request, const char* content_type, const char* begin,
+                    const char* end) {
+    httpd_resp_set_type(request, content_type);
+    return httpd_resp_send(request, begin, end - begin - 1);
+}
 
-    httpd_resp_set_type(request, "text/html; charset=utf-8");
-    return httpd_resp_send(request, index_html_start, length);
+esp_err_t send_binary(httpd_req_t* request, const char* content_type, const uint8_t* begin,
+                      const uint8_t* end) {
+    httpd_resp_set_type(request, content_type);
+
+    httpd_resp_set_hdr(request, "Cache-Control", "public, max-age=604800");
+    return httpd_resp_send(request, reinterpret_cast<const char*>(begin), end - begin);
+}
+
+esp_err_t get_index(httpd_req_t* request) {
+    return send_text(request, "text/html; charset=utf-8", index_html_start, index_html_end);
+}
+
+esp_err_t get_manifest(httpd_req_t* request) {
+    if (!pwa::allowed(request, *state_of(request))) {
+        return dispatch(request,
+                        [](httpd_req_t*) -> Result<Payload> { return ApiError::not_found(); });
+    }
+    return send_text(request, "application/manifest+json", manifest_start, manifest_end);
+}
+
+esp_err_t get_sw(httpd_req_t* request) {
+    if (!pwa::allowed(request, *state_of(request))) {
+        return dispatch(request,
+                        [](httpd_req_t*) -> Result<Payload> { return ApiError::not_found(); });
+    }
+    return send_text(request, "application/javascript; charset=utf-8", sw_js_start, sw_js_end);
+}
+
+esp_err_t get_icon192(httpd_req_t* request) {
+    return send_binary(request, "image/png", icon192_start, icon192_end);
+}
+
+esp_err_t get_icon512(httpd_req_t* request) {
+    return send_binary(request, "image/png", icon512_start, icon512_end);
 }
 
 esp_err_t get_health(httpd_req_t* request) {
@@ -41,6 +87,11 @@ esp_err_t get_device(httpd_req_t* request) {
 
 esp_err_t get_system(httpd_req_t* request) {
     return dispatch(request, [](httpd_req_t*) { return controllers::system::show(); });
+}
+
+esp_err_t get_hardware(httpd_req_t* request) {
+    return dispatch(request,
+                    [](httpd_req_t* r) { return controllers::hardware::show(*state_of(r)); });
 }
 
 esp_err_t get_telemetry(httpd_req_t* request) {
@@ -97,9 +148,10 @@ esp_err_t add(httpd_handle_t server, const char* uri, httpd_method_t method,
     return err;
 }
 
-}  // namespace
+}
 
 esp_err_t register_routes(httpd_handle_t server, AppState* state) {
+    // A primeira rota que casar vence: as curingas `/*` precisam ficar por último.
     struct Route {
         const char* uri;
         httpd_method_t method;
@@ -108,9 +160,15 @@ esp_err_t register_routes(httpd_handle_t server, AppState* state) {
 
     static const Route routes[] = {
         {"/", HTTP_GET, get_index},
+        {"/manifest.webmanifest", HTTP_GET, get_manifest},
+        {"/sw.js", HTTP_GET, get_sw},
+        {"/icon-192.png", HTTP_GET, get_icon192},
+        {"/icon-512.png", HTTP_GET, get_icon512},
+
         {"/api/v1/health", HTTP_GET, get_health},
         {"/api/v1/device", HTTP_GET, get_device},
         {"/api/v1/system", HTTP_GET, get_system},
+        {"/api/v1/hardware", HTTP_GET, get_hardware},
         {"/api/v1/telemetry", HTTP_GET, get_telemetry},
         {"/api/v1/telemetry/history", HTTP_GET, get_history},
         {"/api/v1/config", HTTP_GET, get_config},
@@ -135,4 +193,4 @@ esp_err_t register_routes(httpd_handle_t server, AppState* state) {
     return ESP_OK;
 }
 
-}  // namespace hidrovolt::http::router
+}

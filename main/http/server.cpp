@@ -10,10 +10,10 @@ namespace {
 
 constexpr const char* TAG = "server";
 
-constexpr uint16_t kMaxUriHandlers = 16;
+constexpr uint16_t kMaxUriHandlers = 24;
 constexpr uint32_t kStackSize = 6144;
 
-}  // namespace
+}
 
 esp_err_t start_server(httpd_handle_t* out) {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -36,4 +36,4 @@ esp_err_t start_server(httpd_handle_t* out) {
     return ESP_OK;
 }
 
-}  // namespace hidrovolt::http
+}

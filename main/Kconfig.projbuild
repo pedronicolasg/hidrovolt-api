@@ -15,15 +15,11 @@ config HV_WIFI_SSID
     default ""
     help
         Rede à qual o dispositivo tenta se conectar quando ainda não há nada
-        gravado na NVS. Deixe vazio para provisionar pela API depois — o
-        aparelho sobe um ponto de acesso de configuração nesse caso.
+        gravado na NVS. Deixe vazio para provisionar pela API depois.
 
 config HV_WIFI_PASSWORD
     string "Senha do Wi-Fi (opcional)"
     default ""
-    help
-        Fica embutida no binário em texto puro. Para builds distribuídas,
-        prefira deixar vazio e provisionar pela API.
 
 config HV_API_KEY
     string "Chave exigida nos endpoints de escrita (opcional)"
@@ -32,44 +28,175 @@ config HV_API_KEY
         Quando preenchida, os endpoints que gravam configuração ou reiniciam o
         aparelho passam a exigir o cabeçalho X-Api-Key com este valor.
 
-        Vazio (padrão) deixa a API aberta na rede local. Como o transporte é
-        HTTP puro, a chave protege contra acesso casual, não contra quem
-        consegue capturar o tráfego.
-
 config HV_AP_PASSWORD
     string "Senha do ponto de acesso de configuração"
     default "hidrovolt"
     help
-        Usada no AP "Hidrovolt-Setup-XXXXXX" que sobe quando não há credenciais
-        válidas. Precisa ter ao menos 8 caracteres (exigência do WPA2).
+        Usada no AP "Hidrovolt-Setup-XXXXXX". Precisa de ao menos 8 caracteres.
 
 config HV_HTTP_PORT
     int "Porta do servidor HTTP"
     default 80
     range 1 65535
-    help
-        80 é o padrão, e é o que permite abrir http://hidrovolt.local sem
-        digitar a porta.
 
 config HV_TELEMETRY_INTERVAL_MS
-    int "Intervalo entre amostras de telemetria (ms)"
+    int "Intervalo entre amostras (ms)"
     default 2000
     range 100 3600000
-    help
-        De quanto em quanto tempo a task de amostragem pergunta uma leitura ao
-        sensor. Valores muito baixos gastam CPU e enchem o histórico rápido.
 
 config HV_TELEMETRY_HISTORY
-    int "Quantidade de amostras guardadas na memória"
+    int "Amostras guardadas na memória"
     default 60
     range 1 600
     help
-        Tamanho do buffer circular consultado por GET /api/v1/telemetry/history.
-        O buffer é alocado uma vez, no boot, e nunca cresce: com o padrão de 60
-        amostras a 2 s, o histórico cobre os últimos 2 minutos e ocupa cerca de
-        2 KB de RAM.
+        Buffer circular consultado por GET /api/v1/telemetry/history.
+        Alocado uma vez no boot; cada amostra ocupa 40 bytes.
 
-        Cada amostra ocupa 32 bytes. Multiplique antes de aumentar muito: um
-        ESP32 tem poucas centenas de KB de RAM.
+menu "Hardware — pinagem e calibração"
+
+config HV_SIMULATE_SENSORS
+    bool "Usar sensores simulados no lugar do hardware"
+    default n
+    help
+        Liga um gerador de valores plausíveis no lugar da leitura de ADC.
+
+        Serve para desenvolver a API e o painel sem a placa montada. Com esta
+        opção ligada, nenhum pino é configurado e GET /api/v1/hardware informa
+        que o modo simulado está ativo.
+
+menu "Sensor de tensão"
+
+config HV_VOLTAGE_SENSOR_GPIO
+    int "GPIO do sinal (S)"
+    default 25
+    range 0 48
+    help
+        Pino ligado à saída S do módulo sensor de tensão.
+
+        ATENÇÃO no ESP32 clássico: GPIO25 e GPIO26 pertencem ao ADC2, que fica
+        indisponível enquanto o Wi-Fi está ligado — e este firmware mantém o
+        Wi-Fi sempre ativo. Para leitura confiável use um pino do ADC1:
+        GPIO32, 33, 34, 35, 36 ou 39. O firmware detecta o caso e avisa no log
+        e em GET /api/v1/hardware, mas não tem como contornar por software.
+
+config HV_VOLTAGE_DIVIDER_RATIO
+    string "Razão do divisor resistivo"
+    default "5.0"
+    help
+        Quanto a tensão medida é dividida antes de chegar ao ADC.
+
+        O módulo "0-25V DC" comum usa 30k/7.5k, o que dá razão 5.0
+        (Vin = Vadc x 5). Se você montou o divisor à mão, calcule
+        (R1 + R2) / R2.
+
+config HV_VOLTAGE_CORRECTION
+    string "Fator de correção fina"
+    default "1.0"
+    help
+        Multiplicador aplicado depois do divisor, para acertar a leitura
+        contra um multímetro. Se o painel mostra 12.00 V e o multímetro
+        mostra 12.30 V, use 1.025.
+
+endmenu
+
+menu "Sensor de corrente"
+
+config HV_CURRENT_SENSOR_GPIO
+    int "GPIO do sinal (OUT)"
+    default 26
+    range 0 48
+    help
+        Pino ligado à saída OUT do sensor de corrente.
+
+        Vale o mesmo aviso de ADC2 do sensor de tensão.
+
+config HV_CURRENT_MV_PER_AMP
+    string "Sensibilidade (mV por ampère)"
+    default "100.0"
+    help
+        Depende do modelo do sensor, medido na saída dele:
+        ACS712-05B = 185, ACS712-20A = 100, ACS712-30A = 66,
+        ACS758-50B = 40.
+
+config HV_CURRENT_ZERO_MV
+    string "Tensão de saída com corrente zero (mV)"
+    default "2500.0"
+    help
+        Os ACS712 alimentados em 5 V entregam Vcc/2 = 2500 mV com corrente
+        nula. Este valor é sobrescrito no boot se o auto-zero estiver ligado.
+
+config HV_CURRENT_DIVIDER_RATIO
+    string "Razão do divisor na saída do sensor"
+    default "1.0"
+    help
+        Use 1.0 quando a saída do sensor entra direto no ADC.
+
+        CUIDADO: um ACS712 alimentado em 5 V chega a 4.5 V na saída, o que
+        DANIFICA o ADC de 3.3 V do ESP32. Nesse caso é obrigatório um divisor
+        externo — com 2:1, informe 2.0 aqui.
+
+config HV_CURRENT_AUTO_ZERO
+    bool "Medir o zero no boot"
+    default y
+    help
+        Lê o sensor durante a inicialização e assume que o valor encontrado é
+        o ponto de corrente nula.
+
+        Só ligue se tiver certeza de que não passa corrente pelo sensor no
+        momento do boot. À noite, sem sol, isso é verdade para o lado solar.
+
+endmenu
+
+menu "Bateria"
+
+config HV_BATTERY_CAPACITY_AH
+    int "Capacidade nominal (Ah)"
+    default 60
+    range 1 2000
+    help
+        Bateria de carro chumbo-ácido: normalmente entre 45 e 70 Ah.
+
+config HV_BATTERY_USABLE_PERCENT
+    int "Profundidade de descarga utilizável (%)"
+    default 50
+    range 10 100
+    help
+        Chumbo-ácido perde vida rápido abaixo de 50% de carga. A autonomia
+        exibida usa apenas esta fração da capacidade.
+
+endmenu
+
+menu "Painel solar e conversão"
+
+config HV_PANEL_RATED_W
+    int "Potência nominal do painel (W)"
+    default 100
+    range 1 10000
+
+config HV_BUCK_OUTPUT_MV
+    int "Tensão de saída do buck (mV)"
+    default 15000
+    range 1000 60000
+    help
+        Saída regulada que alimenta o módulo de carga.
+
+config HV_BUCK_EFFICIENCY_PERCENT
+    int "Eficiência do buck (%)"
+    default 90
+    range 50 100
+
+config HV_CHARGER_BULK_MV
+    int "Tensão de absorção do carregador (mV)"
+    default 14400
+    range 10000 60000
+
+config HV_CHARGER_FLOAT_MV
+    int "Tensão de flutuação do carregador (mV)"
+    default 13800
+    range 10000 60000
+
+endmenu
+
+endmenu
 
 endmenu
