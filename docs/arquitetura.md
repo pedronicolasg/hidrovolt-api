@@ -35,8 +35,10 @@ interno ativado por `HV_SIMULATE_SENSORS`. A simulação com dados reais de `sim
   saem como `null`.
 - **Views separadas do domínio:** os nomes do JSON são um contrato público e não mudam junto com
   os tipos internos.
-- **PWA restrito:** o aplicativo só é instalável por `http://<nome>.local` e em modo station, para
-  não guardar um endereço temporário.
+- **PWA:** a instalação completa exige HTTPS, então funciona no site publicado (Vercel ou Render) e
+  em `localhost`. No dispositivo, que serve HTTP, o navegador permite apenas um atalho na tela
+  inicial; o manifesto é entregue só por `http://<nome>.local` em modo station, para o atalho não
+  guardar um endereço temporário.
 
 ## Limitações conhecidas
 

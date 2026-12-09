@@ -540,15 +540,7 @@ function renderSystem(system, device) {
 let pwaReady = false;
 let installPrompt = null;
 
-function setupPwa(device) {
-  if (!location.hostname.toLowerCase().endsWith(".local")) {
-    $("pwa-status").textContent = "Para instalar como aplicativo, abra http://" + device.device.hostname + ".local no aparelho.";
-    return;
-  }
-  if (device.network.mode !== "station") {
-    $("pwa-status").textContent = "Conecte o aparelho à sua rede Wi-Fi para instalar o aplicativo.";
-    return;
-  }
+function enablePwa() {
   if (pwaReady) return;
   pwaReady = true;
   const manifest = element("link");
@@ -556,13 +548,34 @@ function setupPwa(device) {
   manifest.href = "/manifest.webmanifest";
   document.head.append(manifest);
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
-  $("pwa-status").textContent = "Você pode salvar este painel como aplicativo pelo menu do navegador.";
+  $("pwa-status").textContent = matchMedia("(display-mode: standalone)").matches
+    ? "Você está usando o aplicativo instalado."
+    : "Para instalar, use “Instalar app” no topo ou o menu do navegador. No iPhone: Compartilhar e “Adicionar à Tela de Início”.";
+}
+
+function setupDevicePwa(device) {
+  if (window.isSecureContext) return;
+  if (!location.hostname.toLowerCase().endsWith(".local")) {
+    $("pwa-status").textContent = "Para criar um atalho do aparelho, abra http://" + device.device.hostname + ".local.";
+    return;
+  }
+  if (device.network.mode !== "station") {
+    $("pwa-status").textContent = "Conecte o aparelho à sua rede Wi-Fi para criar um atalho.";
+    return;
+  }
+  enablePwa();
+  $("pwa-status").textContent = "Você pode adicionar este painel à tela inicial pelo menu do navegador.";
 }
 
 window.addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installPrompt = event;
-  $("install").hidden = !pwaReady;
+  $("install").hidden = false;
+});
+
+window.addEventListener("appinstalled", () => {
+  installPrompt = null;
+  $("install").hidden = true;
 });
 
 $("install").addEventListener("click", async () => {
@@ -572,6 +585,8 @@ $("install").addEventListener("click", async () => {
   installPrompt = null;
   $("install").hidden = true;
 });
+
+if (window.isSecureContext) enablePwa();
 
 $("motion").addEventListener("click", () => {
   const paused = document.documentElement.classList.toggle("still");
@@ -830,7 +845,7 @@ async function tick() {
       ["device", "telemetry", "system", "hardware", "telemetry/history?limit=60"].map((p) => getJson("/api/v1/" + p)),
     );
     setLink(device.network.connected ? "ok" : "bad", device.network.connected ? "Online" : "Sem rede");
-    setupPwa(device);
+    setupDevicePwa(device);
     renderSystem(system, device);
     showNotice(renderHardware(hardware));
     if (telemetry.reading) renderReading(telemetry.reading);

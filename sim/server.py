@@ -8,6 +8,12 @@ from firmware import MAIN_DIR
 from simulation import HISTORY_SIZE
 
 WEB_DIR = MAIN_DIR.parent / "web"
+ASSETS = {
+    "/icon-192.png": "image/png",
+    "/icon-512.png": "image/png",
+    "/manifest.webmanifest": "application/manifest+json",
+    "/sw.js": "application/javascript",
+}
 INTERVAL_MS = 2000
 
 
@@ -73,8 +79,8 @@ def serve(sim, host, port):
             if url.path == "/preview.js":
                 return self.send((WEB_DIR / "preview.js").read_text(encoding="utf-8"),
                                  "application/javascript")
-            if url.path in ("/icon-192.png", "/icon-512.png"):
-                return self.send((MAIN_DIR / "http" / url.path[1:]).read_bytes(), "image/png")
+            if url.path in ASSETS:
+                return self.send((MAIN_DIR / "http" / url.path[1:]).read_bytes(), ASSETS[url.path])
             body = api_response(sim, url.path, url.query, port)
             if body is None:
                 return self.send(json.dumps({"error": {"code": "not_found",
