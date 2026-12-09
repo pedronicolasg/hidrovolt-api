@@ -168,8 +168,18 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .8125rem; over
 .bone.short { width: 55%; height: .75rem; margin-top: .4rem; }
 @keyframes shimmer { to { background-position: -300% 0; } }
 
-footer { background: var(--navy); color: #c3d0ea; padding-block: 2rem calc(2rem + env(safe-area-inset-bottom)); font-size: .875rem; }
-footer p { max-width: 70ch; margin-bottom: .5rem; }
+footer { background: var(--navy); color: #c3d0ea; padding-block: 3.5rem calc(1.5rem + env(safe-area-inset-bottom)); font-size: .9375rem; }
+footer a { color: var(--white); text-decoration-color: rgba(255,255,255,.35); text-underline-offset: .25em; transition: color .2s, text-decoration-color .2s; }
+footer a:hover { color: var(--sun); text-decoration-color: currentColor; }
+footer h2 { font-size: 1rem; letter-spacing: 0; color: var(--white); margin-bottom: .9rem; }
+.foot-grid { display: grid; gap: 2.5rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); }
+.foot-grid > * { min-width: 0; }
+.foot-grid li { margin-bottom: .5rem; overflow-wrap: anywhere; }
+.foot-brand .brand { color: var(--white); margin: 0 0 .9rem; }
+.foot-brand p { max-width: 32ch; margin-bottom: .75rem; }
+.foot-actions { display: grid; gap: .75rem; align-content: start; justify-items: stretch; width: min(100%, 14rem); }
+.foot-status { border-top: 1px solid rgba(255,255,255,.14); margin-top: 3rem; padding-top: 1.25rem; font-size: .8125rem; color: #9fb6dc; display: grid; gap: .35rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.foot-legal { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .35rem 1.5rem; margin-top: 1rem; font-size: .8125rem; }
 
 @media (min-width: 48rem) {
   .hero { grid-template-columns: 1.2fr 1fr; gap: 3rem; }
@@ -310,7 +320,6 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
     </section>
   </div>
 
-  <div class="toolbar"><button class="btn plain" id="api-open" type="button" aria-haspopup="dialog">Ver rotas da API</button></div>
   <dialog id="api-dialog" aria-labelledby="api-title">
     <div class="head"><h2 id="api-title">Rotas da API</h2><button class="btn plain" id="api-close" type="button">Fechar</button></div>
     <ul translate="no">
@@ -330,11 +339,47 @@ footer p { max-width: 70ch; margin-bottom: .5rem; }
 
 <footer data-behind inert>
   <div class="wrap">
-    <p>Tensão e corrente são lidas pelos sensores. Carga, potência e estágio são estimados a partir delas.</p>
-    <p id="ident"></p>
-    <p id="pwa-status"></p>
-    <p id="stamp"></p>
-    <button class="btn" id="motion" type="button" aria-pressed="false">Pausar animações</button>
+    <div class="foot-grid">
+      <div class="foot-brand">
+        <span class="brand" translate="no"><svg viewBox="200 230 630 580" aria-hidden="true"><use href="#mark"/></svg>Hidrovolt</span>
+        <p>Monitoramento de energia solar para uma horta hidropônica fora da rede elétrica.</p>
+        <p>Um projeto da turma de Informática 3, do Curso Técnico em Informática (2026).</p>
+      </div>
+      <nav aria-labelledby="foot-project">
+        <h2 id="foot-project">Projeto</h2>
+        <ul>
+          <li><a href="https://github.com/pedronicolasg/hidrovolt-api" rel="noopener">Repositório no GitHub</a></li>
+          <li><a href="https://github.com/pedronicolasg/hidrovolt-api/tree/main/docs" rel="noopener">Documentação</a></li>
+          <li><a href="https://github.com/pedronicolasg/hidrovolt-api/blob/main/LICENSE" rel="noopener">Licença Apache 2.0</a></li>
+          <li><a href="https://power.larc.nasa.gov/" rel="noopener">Dados climáticos do NASA POWER</a></li>
+        </ul>
+      </nav>
+      <section aria-labelledby="foot-team">
+        <h2 id="foot-team">Desenvolvedores</h2>
+        <ul>
+        <li><a href="https://github.com/pedronicolasg" rel="noopener" translate="no">pedronicolasg</a></li>
+        <li><a href="https://github.com/Diogo-Silva-28" rel="noopener" translate="no">Diogo-Silva-28</a></li>
+        <li><a href="https://github.com/PauloViniciusCF" rel="noopener" translate="no">PauloViniciusCF</a></li>
+        <li><a href="https://github.com/RubensCastr0" rel="noopener" translate="no">RubensCastr0</a></li>
+        <li><a href="https://github.com/LeonardoAlves880" rel="noopener" translate="no">LeonardoAlves880</a></li>
+        <li><a href="https://github.com/AlvaroS1203" rel="noopener" translate="no">AlvaroS1203</a></li>
+        </ul>
+      </section>
+      <div class="foot-actions">
+        <button class="btn" id="api-open" type="button" aria-haspopup="dialog">Ver rotas da API</button>
+        <button class="btn" id="motion" type="button" aria-pressed="false">Pausar animações</button>
+      </div>
+    </div>
+    <div class="foot-status">
+      <p>Tensão e corrente são lidas pelos sensores. Carga, potência e estágio são estimados a partir delas.</p>
+      <p id="ident"></p>
+      <p id="pwa-status"></p>
+      <p id="stamp"></p>
+    </div>
+    <div class="foot-legal">
+      <span>© 2026 <a href="https://www.instagram.com/informatica3_ep?utm_source=ig_web_button_share_sheet&amp;hvrq=ZDNlZDc0MzIxNw==" rel="noopener">Turma de Informática 3</a></span>
+      <span>Software livre sob a licença Apache 2.0</span>
+    </div>
   </div>
 </footer>
 
