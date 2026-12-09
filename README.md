@@ -57,6 +57,8 @@ idf.py flash monitor
 - [API](docs/api.md)
 - [Simulação e implantação](docs/simulacao.md)
 - [Como contribuir](CONTRIBUTING.md)
+- [Código de conduta](CODE_OF_CONDUCT.md)
+- [Política de segurança](SECURITY.md)
 
 ## Licença
 

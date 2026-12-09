@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Vulnerabilidade de segurança
+    url: https://github.com/pedronicolasg/hidrovolt-api/security/policy
+    about: Relate em particular, seguindo a política de segurança.
+  - name: Documentação
+    url: https://github.com/pedronicolasg/hidrovolt-api/tree/main/docs
+    about: Consulte antes de abrir uma issue com dúvidas.

@@ -1,5 +1,8 @@
 # Como contribuir
 
+Ao participar, você concorda com o [código de conduta](CODE_OF_CONDUCT.md). Vulnerabilidades seguem a
+[política de segurança](SECURITY.md).
+
 ## Fluxo
 
 1. Crie um branch a partir de `main` (`feat/...`, `fix/...`, `docs/...`).

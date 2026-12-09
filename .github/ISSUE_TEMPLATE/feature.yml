@@ -1,0 +1,22 @@
+name: Sugerir uma melhoria
+description: Uma ideia nova ou um ajuste no que já existe
+title: "feat: "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Qual problema isso resolve
+      description: Descreva a situação em que a melhoria faria falta.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Como poderia funcionar
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas consideradas
